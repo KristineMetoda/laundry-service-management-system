@@ -5,10 +5,24 @@ import java.awt.Dimension;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import manager.CustomerManager;
+import manager.OrderManager;
 import view.components.UIDialog;
 import view.components.UITheme;
 
 public class MainFrame extends JFrame {
+
+    // SHARED BACKEND MANAGERS
+    private final CustomerManager Customers = new CustomerManager();
+    private final OrderManager Orders = new OrderManager();
+
+    public CustomerManager getCustomerManager() {
+        return Customers;
+    }
+
+    public OrderManager getOrderManager() {
+        return Orders;
+    }
 
     // APPLICATION COMPONENTS
     private final ScreenManager ScreenController;
@@ -63,11 +77,7 @@ public class MainFrame extends JFrame {
         // CUSTOMER MANAGEMENT
         ScreenController.registerScreen(
                 "Customers",
-                new PlaceholderPanel(
-                        "Customers",
-                        "Manage customer information and records.",
-                        this::showDashboard
-                )
+                new CustomerPanel(Customers, Orders)
         );
 
         // LAUNDRY SERVICE MANAGEMENT

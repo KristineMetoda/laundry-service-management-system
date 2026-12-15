@@ -116,18 +116,6 @@ public class CustomerManager {
         return true;
     }
 
-    public boolean deleteCustomer(int customerId) {
-
-        Customer customer = findCustomerById(customerId);
-
-        if (customer == null) {
-            return false;
-        }
-
-        customers.remove(customer);
-        return true;
-    }
-
     public boolean deleteCustomer(
             int customerId, OrderManager orderManager) {
 

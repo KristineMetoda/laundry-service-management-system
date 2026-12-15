@@ -85,11 +85,7 @@ public class MainFrame extends JFrame {
         // LAUNDRY SERVICE MANAGEMENT
         ScreenController.registerScreen(
             "Laundry Services",
-            new PlaceholderPanel(
-                "Services",
-                "Manage laundry service types and rates.",
-                this::showDashboard
-            )
+            new ServicePanel(ServiceController)
         );
 
         // ORDER MANAGEMENT

@@ -127,14 +127,23 @@ public class ServiceManager {
             return false;
         }
 
-        LaundryService validation = new LaundryService(
-                serviceId, name, rate, description, category);
+        return updateService(serviceId, name, rate, description, category,
+                service.getPricingType());
+    }
 
+    // Update all service details after validating every field.
+    public boolean updateService(int serviceId, String name, double rate,
+            String description, LaundryService.Category category,
+            LaundryService.PricingType pricingType) {
+        LaundryService service = findServiceById(serviceId);
+        if (service == null) return false;
+        LaundryService validation = new LaundryService(serviceId, name, rate,
+                description, category, pricingType);
         service.setServiceName(validation.getServiceName());
-        service.setPricePerKilo(validation.getPricePerKilo());
+        service.setRate(validation.getRate());
         service.setDescription(validation.getDescription());
         service.setCategory(validation.getCategory());
-
+        service.setPricingType(validation.getPricingType());
         return true;
     }
 
@@ -164,16 +173,9 @@ public class ServiceManager {
         return true;
     }
 
-    // Delete service
+    // Soft deletion preserves service references in historical orders.
     public boolean deleteService(int serviceId) {
-
-        LaundryService service = findServiceById(serviceId);
-
-        if (service == null) {
-            return false;
-        }
-
-        return services.remove(service);
+        return deactivateService(serviceId);
     }
 
     // Clear search

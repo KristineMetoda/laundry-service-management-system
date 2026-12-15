@@ -1,29 +1,23 @@
-
 package view;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import view.components.UIDialog;
+import view.components.UITheme;
 
 public class MainFrame extends JFrame {
 
-    private static final Color BACKGROUND_COLOR =
-            new Color(245, 247, 250);
+    // APPLICATION COMPONENTS
+    private final ScreenManager ScreenController;
+    private final NavigationPanel NavigationMenu;
 
-    private JPanel contentPanel;
-
-    private NavigationPanel navigationPanel;
-
+    // CONSTRUCTOR
     public MainFrame() {
 
-        // Window settings
+        // WINDOW SETTINGS
         setTitle("Laundry Service Management System");
         setSize(1200, 750);
         setMinimumSize(new Dimension(950, 600));
@@ -33,78 +27,158 @@ public class MainFrame extends JFrame {
 
         setLayout(new BorderLayout());
 
-        // Sidebar
-        navigationPanel =
-                new NavigationPanel(this::showPage);
+        getContentPane().setBackground(
+                UITheme.BACKGROUND
+        );
 
-        add(navigationPanel, BorderLayout.WEST);
+        // INITIALIZE SCREEN MANAGER
+        ScreenController = new ScreenManager();
 
-        // Main content area
-        contentPanel = new JPanel(new BorderLayout());
+        // INITIALIZE NAVIGATION MENU
+        NavigationMenu = new NavigationPanel(
+                this::showPage
+        );
 
-        contentPanel.setBackground(BACKGROUND_COLOR);
+        // REGISTER APPLICATION SCREENS
+        initializeScreens();
 
-        add(contentPanel, BorderLayout.CENTER);
+        // ADD APPLICATION COMPONENTS
+        add(NavigationMenu, BorderLayout.WEST);
 
-        // Display dashboard by default
+        add(ScreenController, BorderLayout.CENTER);
+
+        // DISPLAY DEFAULT SCREEN
         showPage("Dashboard");
     }
 
-    // Displays the selected page
-    private void showPage(String pageName) {
+    // INITIALIZE APPLICATION SCREENS
+    private void initializeScreens() {
 
-        contentPanel.removeAll();
+        // DASHBOARD
+        ScreenController.registerScreen(
+                "Dashboard",
+                new DashboardPanel()
+        );
 
-        switch (pageName) {
+        // CUSTOMER MANAGEMENT
+        ScreenController.registerScreen(
+                "Customers",
+                new PlaceholderPanel(
+                        "Customers",
+                        "Manage customer information and records.",
+                        this::showDashboard
+                )
+        );
 
-            case "Dashboard":
-                contentPanel.add(
-                        new DashboardPanel(),
-                        BorderLayout.CENTER);
-                break;
+        // LAUNDRY SERVICE MANAGEMENT
+        ScreenController.registerScreen(
+                "Laundry Services",
+                new PlaceholderPanel(
+                        "Services",
+                        "Manage laundry service types and rates.",
+                        this::showDashboard
+                )
+        );
 
-            default:
-                contentPanel.add(
-                        createPlaceholderPanel(pageName),
-                        BorderLayout.CENTER);
-                break;
+        // ORDER MANAGEMENT
+        ScreenController.registerScreen(
+                "Orders",
+                new PlaceholderPanel(
+                        "Orders",
+                        "Manage and track laundry orders.",
+                        this::showDashboard
+                )
+        );
+
+        // PAYMENT MANAGEMENT
+        ScreenController.registerScreen(
+                "Payments",
+                new PlaceholderPanel(
+                        "Payments",
+                        "Manage payments and outstanding balances.",
+                        this::showDashboard
+                )
+        );
+
+        // REPORT MANAGEMENT
+        ScreenController.registerScreen(
+                "Reports",
+                new PlaceholderPanel(
+                        "Reports",
+                        "View daily transactions and service summaries.",
+                        this::showDashboard
+                )
+        );
+    }
+
+    // DISPLAY SELECTED APPLICATION SCREEN
+    public void showPage(String PageName) {
+
+        // SUPPORT ALTERNATIVE SERVICE SCREEN NAME
+        if ("Services".equals(PageName)) {
+
+            PageName = "Laundry Services";
         }
 
-        contentPanel.revalidate();
-        contentPanel.repaint();
+        // NAVIGATE TO SELECTED SCREEN
+        boolean IsDisplayed =
+                ScreenController.showScreen(PageName);
+
+        // HANDLE INVALID NAVIGATION
+        if (!IsDisplayed) {
+
+            UIDialog.showError(
+                    this,
+                    "The selected screen is unavailable."
+            );
+
+            return;
+        }
+
+        // UPDATE SIDEBAR SELECTION
+        NavigationMenu.selectPage(PageName);
     }
 
-    // Temporary pages for unfinished modules
-    private JPanel createPlaceholderPanel(String pageName) {
+    // RETURN TO DASHBOARD
+    public void showDashboard() {
 
-        JPanel panel = new JPanel(new BorderLayout());
-
-        panel.setBackground(BACKGROUND_COLOR);
-
-        JLabel message = new JLabel(
-                pageName + " Module",
-                SwingConstants.CENTER);
-
-        message.setFont(new Font(
-                "SansSerif", Font.BOLD, 25));
-
-        message.setForeground(
-                new Color(35, 50, 75));
-
-        panel.add(message, BorderLayout.CENTER);
-
-        return panel;
+        showPage("Dashboard");
     }
 
-    // Application launcher for testing
+    // GET CURRENT APPLICATION SCREEN
+    public String getCurrentPage() {
+
+        return ScreenController.getCurrentScreen();
+    }
+
+    // REPLACE PLACEHOLDER WITH ACTUAL MODULE
+    public void replacePage(
+            String PageName, JPanel ModulePanel) {
+
+        if ("Services".equals(PageName)) {
+
+            PageName = "Laundry Services";
+        }
+
+        ScreenController.replaceScreen(
+                PageName, ModulePanel
+        );
+    }
+
+    // GET TOTAL APPLICATION SCREENS
+    public int getPageCount() {
+
+        return ScreenController.getScreenCount();
+    }
+
+    // APPLICATION LAUNCHER FOR TESTING
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
 
-            MainFrame frame = new MainFrame();
+            MainFrame Frame = new MainFrame();
 
-            frame.setVisible(true);
-
+            Frame.setVisible(true);
         });
     }
 }

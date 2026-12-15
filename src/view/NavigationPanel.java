@@ -1,4 +1,3 @@
-
 package view;
 
 import java.awt.BorderLayout;
@@ -6,6 +5,8 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Insets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
@@ -18,7 +19,7 @@ import javax.swing.SwingConstants;
 
 public class NavigationPanel extends JPanel {
 
-    // Sidebar colors
+    // SIDEBAR COLORS
     private static final Color SIDEBAR_COLOR =
             new Color(25, 45, 75);
 
@@ -31,184 +32,237 @@ public class NavigationPanel extends JPanel {
     private static final Color MUTED_COLOR =
             new Color(160, 175, 195);
 
-    // Navigation components
-    private JButton selectedButton;
-    private Consumer<String> navigationListener;
+    // NAVIGATION COMPONENTS
+    private JButton SelectedButton;
 
-    public NavigationPanel(Consumer<String> listener) {
+    private final Consumer<String> NavigationListener;
 
-        this.navigationListener = listener;
+    private final Map<String, JButton> NavigationButtons;
+
+    // CONSTRUCTOR
+    public NavigationPanel(Consumer<String> Listener) {
+
+        this.NavigationListener = Listener;
+
+        NavigationButtons = new HashMap<>();
 
         setPreferredSize(new Dimension(230, 750));
         setBackground(SIDEBAR_COLOR);
         setLayout(new BorderLayout());
 
-        // Create sidebar sections
+        // CREATE SIDEBAR SECTIONS
         add(createHeader(), BorderLayout.NORTH);
         add(createNavigationMenu(), BorderLayout.CENTER);
         add(createFooter(), BorderLayout.SOUTH);
     }
 
-    // Creates the application branding
+    // CREATE APPLICATION BRANDING
     private JPanel createHeader() {
 
-        JPanel header = new JPanel();
-        header.setLayout(new BoxLayout(
-                header, BoxLayout.Y_AXIS));
+        JPanel Header = new JPanel();
 
-        header.setBackground(SIDEBAR_COLOR);
-        header.setBorder(
+        Header.setLayout(new BoxLayout(
+                Header, BoxLayout.Y_AXIS));
+
+        Header.setBackground(SIDEBAR_COLOR);
+
+        Header.setBorder(
                 BorderFactory.createEmptyBorder(
                         30, 20, 25, 20));
 
-        JLabel appName = new JLabel("LAUNDRY CARE");
+        JLabel AppName = new JLabel("LAUNDRY CARE");
 
-        appName.setFont(new Font(
+        AppName.setFont(new Font(
                 "SansSerif", Font.BOLD, 19));
 
-        appName.setForeground(Color.WHITE);
-        appName.setAlignmentX(LEFT_ALIGNMENT);
+        AppName.setForeground(Color.WHITE);
+        AppName.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel subtitle = new JLabel(
+        JLabel Subtitle = new JLabel(
                 "SERVICE MANAGEMENT");
 
-        subtitle.setFont(new Font(
+        Subtitle.setFont(new Font(
                 "SansSerif", Font.PLAIN, 10));
 
-        subtitle.setForeground(MUTED_COLOR);
-        subtitle.setAlignmentX(LEFT_ALIGNMENT);
+        Subtitle.setForeground(MUTED_COLOR);
+        Subtitle.setAlignmentX(LEFT_ALIGNMENT);
 
-        header.add(appName);
-        header.add(Box.createVerticalStrut(5));
-        header.add(subtitle);
+        Header.add(AppName);
+        Header.add(Box.createVerticalStrut(5));
+        Header.add(Subtitle);
 
-        return header;
+        return Header;
     }
 
-    // Creates the navigation menu
+    // CREATE NAVIGATION MENU
     private JPanel createNavigationMenu() {
 
-        JPanel menu = new JPanel();
+        JPanel Menu = new JPanel();
 
-        menu.setLayout(new BoxLayout(
-                menu, BoxLayout.Y_AXIS));
+        Menu.setLayout(new BoxLayout(
+                Menu, BoxLayout.Y_AXIS));
 
-        menu.setBackground(SIDEBAR_COLOR);
+        Menu.setBackground(SIDEBAR_COLOR);
 
-        menu.setBorder(
+        Menu.setBorder(
                 BorderFactory.createEmptyBorder(
                         10, 12, 10, 12));
 
-        JLabel menuTitle = new JLabel("MAIN MENU");
+        JLabel MenuTitle = new JLabel("MAIN MENU");
 
-        menuTitle.setFont(new Font(
+        MenuTitle.setFont(new Font(
                 "SansSerif", Font.BOLD, 10));
 
-        menuTitle.setForeground(MUTED_COLOR);
+        MenuTitle.setForeground(MUTED_COLOR);
 
-        menuTitle.setBorder(
+        MenuTitle.setBorder(
                 BorderFactory.createEmptyBorder(
                         0, 10, 15, 0));
 
-        menuTitle.setAlignmentX(LEFT_ALIGNMENT);
+        MenuTitle.setAlignmentX(LEFT_ALIGNMENT);
 
-        menu.add(menuTitle);
+        Menu.add(MenuTitle);
 
-        addNavigationButton(menu, "Dashboard");
-        addNavigationButton(menu, "Customers");
-        addNavigationButton(menu, "Laundry Services");
-        addNavigationButton(menu, "Orders");
-        addNavigationButton(menu, "Payments");
-        addNavigationButton(menu, "Reports");
+        // REGISTER NAVIGATION BUTTONS
+        addNavigationButton(Menu, "Dashboard");
+        addNavigationButton(Menu, "Customers");
+        addNavigationButton(Menu, "Laundry Services");
+        addNavigationButton(Menu, "Orders");
+        addNavigationButton(Menu, "Payments");
+        addNavigationButton(Menu, "Reports");
 
-        return menu;
+        return Menu;
     }
 
-    // Creates an individual navigation button
+    // CREATE INDIVIDUAL NAVIGATION BUTTON
     private void addNavigationButton(
-            JPanel menu, String pageName) {
+            JPanel Menu, String PageName) {
 
-        JButton button = new JButton(pageName);
+        JButton Button = new JButton(PageName);
 
-        button.setFont(new Font(
+        Button.setFont(new Font(
                 "SansSerif", Font.PLAIN, 14));
 
-        button.setForeground(TEXT_COLOR);
-        button.setBackground(SIDEBAR_COLOR);
+        Button.setForeground(TEXT_COLOR);
+        Button.setBackground(SIDEBAR_COLOR);
 
-        button.setHorizontalAlignment(
+        Button.setHorizontalAlignment(
                 SwingConstants.LEFT);
 
-        button.setMaximumSize(
+        Button.setMaximumSize(
                 new Dimension(Integer.MAX_VALUE, 45));
 
-        button.setPreferredSize(
+        Button.setPreferredSize(
                 new Dimension(200, 45));
 
-        button.setBorder(
+        Button.setBorder(
                 BorderFactory.createEmptyBorder(
                         0, 15, 0, 10));
 
-        button.setFocusPainted(false);
-        button.setContentAreaFilled(true);
-        button.setOpaque(true);
-        button.setMargin(new Insets(0, 0, 0, 0));
+        Button.setFocusPainted(true);
+        Button.setContentAreaFilled(true);
+        Button.setOpaque(true);
+        Button.setMargin(new Insets(0, 0, 0, 0));
 
-        button.addActionListener(e -> {
+        // REGISTER BUTTON
+        NavigationButtons.put(PageName, Button);
 
-            setSelectedButton(button);
+        // NAVIGATION EVENT LISTENER
+        Button.addActionListener(e -> {
 
-            if (navigationListener != null) {
-                navigationListener.accept(pageName);
+            if (NavigationListener != null) {
+
+                NavigationListener.accept(PageName);
+
+            } else {
+
+                selectPage(PageName);
             }
-
         });
 
-        button.setAlignmentX(LEFT_ALIGNMENT);
+        Button.setAlignmentX(LEFT_ALIGNMENT);
 
-        menu.add(button);
-        menu.add(Box.createVerticalStrut(5));
+        Menu.add(Button);
+        Menu.add(Box.createVerticalStrut(5));
 
-        // Dashboard is selected by default
-        if (pageName.equals("Dashboard")) {
-            setSelectedButton(button);
+        // DEFAULT SELECTED PAGE
+        if (PageName.equals("Dashboard")) {
+
+            setSelectedButton(Button);
         }
     }
 
-    // Highlights the currently selected button
-    private void setSelectedButton(JButton button) {
+    // HIGHLIGHT CURRENTLY SELECTED BUTTON
+    private void setSelectedButton(JButton Button) {
 
-        if (selectedButton != null) {
-            selectedButton.setBackground(SIDEBAR_COLOR);
+        if (SelectedButton != null) {
+
+            SelectedButton.setBackground(SIDEBAR_COLOR);
         }
 
-        selectedButton = button;
+        SelectedButton = Button;
 
-        selectedButton.setBackground(SELECTED_COLOR);
+        SelectedButton.setBackground(SELECTED_COLOR);
+
+        repaint();
     }
 
-    // Creates the sidebar footer
+    // SELECT NAVIGATION PAGE
+    public void selectPage(String PageName) {
+
+        // SUPPORT ALTERNATIVE SERVICE PAGE NAME
+        if ("Services".equals(PageName)) {
+
+            PageName = "Laundry Services";
+        }
+
+        JButton Button = NavigationButtons.get(PageName);
+
+        if (Button != null) {
+
+            setSelectedButton(Button);
+        }
+    }
+
+    // GET CURRENTLY SELECTED PAGE
+    public String getSelectedPage() {
+
+        if (SelectedButton == null) {
+
+            return null;
+        }
+
+        return SelectedButton.getText();
+    }
+
+    // CHECK IF NAVIGATION PAGE EXISTS
+    public boolean hasPage(String PageName) {
+
+        return NavigationButtons.containsKey(PageName);
+    }
+
+    // CREATE SIDEBAR FOOTER
     private JPanel createFooter() {
 
-        JPanel footer = new JPanel(
+        JPanel Footer = new JPanel(
                 new BorderLayout());
 
-        footer.setBackground(SIDEBAR_COLOR);
+        Footer.setBackground(SIDEBAR_COLOR);
 
-        footer.setBorder(
+        Footer.setBorder(
                 BorderFactory.createEmptyBorder(
                         15, 20, 25, 20));
 
-        JLabel footerText = new JLabel(
+        JLabel FooterText = new JLabel(
                 "Laundry Service Management System");
 
-        footerText.setFont(new Font(
+        FooterText.setFont(new Font(
                 "SansSerif", Font.PLAIN, 10));
 
-        footerText.setForeground(MUTED_COLOR);
+        FooterText.setForeground(MUTED_COLOR);
 
-        footer.add(footerText, BorderLayout.CENTER);
+        Footer.add(FooterText, BorderLayout.CENTER);
 
-        return footer;
+        return Footer;
     }
 }

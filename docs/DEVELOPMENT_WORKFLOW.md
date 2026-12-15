@@ -8,6 +8,12 @@ The project follows an organized folder structure to separate application compon
 ```text
 laundry-service-management-system/
 ├── .vscode/
+├── bin/
+│   ├── app/
+│   ├── controller/
+│   ├── model/
+│   ├── service/
+│   └── view/
 ├── docs/
 ├── src/
 │   ├── app/

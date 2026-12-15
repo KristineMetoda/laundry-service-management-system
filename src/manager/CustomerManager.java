@@ -16,7 +16,6 @@ public class CustomerManager {
                 nextCustomerId, name, phoneNumber, address);
 
         addCustomer(customer);
-        nextCustomerId++;
 
         return customer;
     }
@@ -106,7 +105,7 @@ public class CustomerManager {
             return false;
         }
 
-        // Validate all fields before changing the original record.
+        // VALIDATE ALL FIELDS BEFORE CHANGING THE ORIGINAL RECORD
         Customer validatedCustomer = new Customer(
                 customerId, name, phoneNumber, address);
 
@@ -114,18 +113,6 @@ public class CustomerManager {
         customer.setPhoneNumber(validatedCustomer.getPhoneNumber());
         customer.setAddress(validatedCustomer.getAddress());
 
-        return true;
-    }
-
-    public boolean deleteCustomer(int customerId) {
-
-        Customer customer = findCustomerById(customerId);
-
-        if (customer == null) {
-            return false;
-        }
-
-        customers.remove(customer);
         return true;
     }
 

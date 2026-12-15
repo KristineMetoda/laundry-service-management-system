@@ -78,10 +78,9 @@ public class MainFrame extends JFrame {
         // CUSTOMER MANAGEMENT
         ScreenController.registerScreen(
             "Customers",
-            new PlaceholderPanel(
-                "Customers",
-                "Manage customer information and records.",
-                this::showDashboard
+            new CustomerPanel(
+                CustomerController,
+                OrderController
             )
         );
 

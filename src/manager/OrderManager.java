@@ -235,6 +235,12 @@ public class OrderManager {
             return false;
         }
 
+        // Require full payment before releasing an order.
+        if (RELEASED.equals(newStatus)
+                && !PAID.equals(getPaymentStatus(orderId))) {
+            return false;
+        }
+
         order.setStatus(newStatus);
         recordStatus(order);
 

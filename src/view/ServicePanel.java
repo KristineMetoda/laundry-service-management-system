@@ -1,6 +1,7 @@
 package view;
 
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 import java.util.List;
 import javax.swing.*;
 import manager.ServiceManager;
@@ -66,6 +67,13 @@ public class ServicePanel extends JPanel {
         Add.addActionListener(e -> showServiceForm(null));
         Edit.addActionListener(e -> { LaundryService Selected = getSelectedService(); if (Selected != null) showServiceForm(Selected); });
         Toggle.addActionListener(e -> toggleService());
+        // REFRESH RECORDS WHEN RETURNING TO THIS SCREEN
+        addHierarchyListener(Event -> {
+            if ((Event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && isShowing()) {
+                refreshRecords();
+            }
+        });
         refreshRecords();
     }
 

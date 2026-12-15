@@ -1,4 +1,3 @@
-
 package view;
 
 import java.awt.BorderLayout;
@@ -6,6 +5,18 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.HierarchyEvent;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import manager.OrderManager;
+import manager.DailySummaryManager;
+import model.LaundryOrder;
+import model.LaundryItem;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -30,7 +41,23 @@ public class DashboardPanel extends JPanel {
     private static final Color MUTED_COLOR =
             new Color(120, 130, 145);
 
-    public DashboardPanel() {
+    // SHARED BACKEND AND LIVE DASHBOARD COMPONENTS
+    private final OrderManager OrderController;
+    private final DailySummaryManager DailyController;
+    private final JLabel TotalOrdersLabel = new JLabel("0");
+    private final JLabel PendingOrdersLabel = new JLabel("0");
+    private final JLabel CompletedOrdersLabel = new JLabel("0");
+    private final JLabel DailyRevenueLabel = new JLabel("₱0.00");
+    private DefaultTableModel RecentOrdersModel;
+
+    public DashboardPanel(OrderManager OrderController) {
+
+        if (OrderController == null) {
+            throw new IllegalArgumentException("Order manager is required.");
+        }
+
+        this.OrderController = OrderController;
+        this.DailyController = new DailySummaryManager(OrderController);
 
         setLayout(new BorderLayout(0, 25));
         setBackground(BACKGROUND_COLOR);
@@ -59,6 +86,16 @@ public class DashboardPanel extends JPanel {
                 BorderLayout.CENTER);
 
         add(content, BorderLayout.CENTER);
+
+        // REFRESH WHEN RETURNING TO THE DASHBOARD
+        addHierarchyListener(Event -> {
+            if ((Event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && isShowing()) {
+                refreshDashboard();
+            }
+        });
+
+        refreshDashboard();
     }
 
     // Creates the dashboard heading
@@ -110,25 +147,25 @@ public class DashboardPanel extends JPanel {
 
         statistics.add(createStatCard(
                 "TOTAL ORDERS",
-                "128",
+                TotalOrdersLabel,
                 "All recorded orders",
                 new Color(55, 125, 210)));
 
         statistics.add(createStatCard(
                 "PENDING LAUNDRY",
-                "24",
+                PendingOrdersLabel,
                 "Orders in progress",
                 new Color(235, 165, 55)));
 
         statistics.add(createStatCard(
                 "COMPLETED ORDERS",
-                "86",
+                CompletedOrdersLabel,
                 "Successfully completed",
                 new Color(55, 165, 120)));
 
         statistics.add(createStatCard(
                 "DAILY REVENUE",
-                "₱8,450.00",
+                DailyRevenueLabel,
                 "Today's collected payments",
                 new Color(135, 100, 205)));
 
@@ -138,7 +175,7 @@ public class DashboardPanel extends JPanel {
     // Creates an individual statistics card
     private JPanel createStatCard(
             String title,
-            String value,
+            JLabel valueLabel,
             String description,
             Color accentColor) {
 
@@ -163,8 +200,6 @@ public class DashboardPanel extends JPanel {
                 "SansSerif", Font.BOLD, 10));
 
         titleLabel.setForeground(MUTED_COLOR);
-
-        JLabel valueLabel = new JLabel(value);
 
         valueLabel.setFont(new Font(
                 "SansSerif", Font.BOLD, 22));
@@ -209,43 +244,19 @@ public class DashboardPanel extends JPanel {
 
         section.add(sectionTitle, BorderLayout.NORTH);
 
-        // Table data (temporary sample records)
+        // LIVE ORDER TABLE
         String[] columns = {
-            "Order ID",
-            "Customer",
-            "Service",
-            "Status",
-            "Amount"
+            "Order ID", "Customer", "Service", "Status", "Amount"
         };
 
-        Object[][] data = {
-            {"ORD-001", "Maria Santos", "Wash & Dry",
-                "Completed", "₱250.00"},
-
-            {"ORD-002", "John Reyes", "Wash, Dry & Fold",
-                "Washing", "₱350.00"},
-
-            {"ORD-003", "Ana Cruz", "Ironing",
-                "Ready for Pickup", "₱180.00"},
-
-            {"ORD-004", "Mark Garcia", "Wash & Dry",
-                "Received", "₱220.00"},
-
-            {"ORD-005", "Sofia Lopez", "Wash, Dry & Fold",
-                "Completed", "₱400.00"}
-        };
-
-        DefaultTableModel model =
-                new DefaultTableModel(data, columns) {
-
+        RecentOrdersModel = new DefaultTableModel(columns, 0) {
             @Override
-            public boolean isCellEditable(
-                    int row, int column) {
+            public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
 
-        JTable table = new JTable(model);
+        JTable table = new JTable(RecentOrdersModel);
 
         table.setRowHeight(45);
 
@@ -297,5 +308,67 @@ public class DashboardPanel extends JPanel {
         section.add(scrollPane, BorderLayout.CENTER);
 
         return section;
+    }
+    // REFRESH STATISTICS AND RECENT ORDERS FROM SHARED RECORDS
+    public void refreshDashboard() {
+
+        List<LaundryOrder> Orders = OrderController.getAllOrders();
+        int PendingOrders = 0;
+        int CompletedOrders = 0;
+
+        for (LaundryOrder OrderRecord : Orders) {
+            String Status = OrderRecord.getStatus();
+
+            if (OrderManager.RELEASED.equalsIgnoreCase(Status)) {
+                CompletedOrders++;
+            } else if (OrderManager.RECEIVED.equalsIgnoreCase(Status)
+                    || OrderManager.WASHING.equalsIgnoreCase(Status)
+                    || OrderManager.READY_FOR_PICKUP.equalsIgnoreCase(Status)) {
+                PendingOrders++;
+            }
+        }
+
+        TotalOrdersLabel.setText(String.valueOf(Orders.size()));
+        PendingOrdersLabel.setText(String.valueOf(PendingOrders));
+        CompletedOrdersLabel.setText(String.valueOf(CompletedOrders));
+        DailyRevenueLabel.setText(formatMoney(
+                DailyController.getTotalCollected(LocalDate.now())));
+
+        // NEWEST ORDERS FIRST; ORDER ID BREAKS SAME-DATE TIES
+        Orders.sort(Comparator.comparing(LaundryOrder::getOrderDate)
+                .thenComparingInt(LaundryOrder::getOrderId).reversed());
+
+        RecentOrdersModel.setRowCount(0);
+
+        for (int Index = 0; Index < Math.min(5, Orders.size()); Index++) {
+            LaundryOrder OrderRecord = Orders.get(Index);
+            RecentOrdersModel.addRow(new Object[] {
+                String.format(Locale.ROOT, "ORD-%03d", OrderRecord.getOrderId()),
+                OrderRecord.getCustomer().getName(),
+                getServiceNames(OrderRecord),
+                OrderRecord.getStatus(),
+                formatMoney(OrderRecord.getTotalAmount())
+            });
+        }
+    }
+
+    // DISPLAY ALL DISTINCT SERVICES FOR MULTI-ITEM ORDERS
+    private String getServiceNames(LaundryOrder OrderRecord) {
+        Set<String> ServiceNames = new LinkedHashSet<>();
+
+        for (LaundryItem Item : OrderRecord.getItems()) {
+            ServiceNames.add(Item.getService().getServiceName());
+        }
+
+        if (ServiceNames.isEmpty()) {
+            ServiceNames.add(OrderRecord.getService().getServiceName());
+        }
+
+        return String.join(", ", ServiceNames);
+    }
+
+    // FORMAT PHILIPPINE PESO AMOUNTS
+    private String formatMoney(double Amount) {
+        return String.format(Locale.US, "₱%,.2f", Amount);
     }
 }

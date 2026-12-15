@@ -1,6 +1,7 @@
 package view;
 
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 import java.util.List;
 import javax.swing.*;
 import manager.CustomerManager;
@@ -76,6 +77,13 @@ public class CustomerPanel extends JPanel {
             if (Selected != null) showCustomerForm(Selected);
         });
         DeleteButton.addActionListener(e -> deleteSelectedCustomer());
+        // REFRESH RECORDS WHEN RETURNING TO THIS SCREEN
+        addHierarchyListener(Event -> {
+            if ((Event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && isShowing()) {
+                refreshRecords();
+            }
+        });
         refreshRecords();
     }
 

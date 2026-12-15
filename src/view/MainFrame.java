@@ -32,12 +32,14 @@ public class MainFrame extends JFrame {
         setTitle("Laundry Service Management System");
         setSize(1200, 750);
         setMinimumSize(new Dimension(950, 600));
+
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+
         setLayout(new BorderLayout());
 
         getContentPane().setBackground(
-            UITheme.BACKGROUND
+                UITheme.BACKGROUND
         );
 
         // INITIALIZE SHARED BACKEND MANAGERS
@@ -50,7 +52,7 @@ public class MainFrame extends JFrame {
 
         // INITIALIZE NAVIGATION MENU
         NavigationMenu = new NavigationPanel(
-            this::showPage
+                this::showPage
         );
 
         // REGISTER APPLICATION SCREENS
@@ -69,55 +71,56 @@ public class MainFrame extends JFrame {
 
         // DASHBOARD
         ScreenController.registerScreen(
-            "Dashboard",
-            new DashboardPanel()
+                "Dashboard",
+                new DashboardPanel()
         );
 
         // CUSTOMER MANAGEMENT
         ScreenController.registerScreen(
-            "Customers",
-            new CustomerPanel(
-                CustomerController,
-                OrderController
-            )
+                "Customers",
+                new PlaceholderPanel(
+                        "Customers",
+                        "Manage customer information and records.",
+                        this::showDashboard
+                )
         );
 
         // LAUNDRY SERVICE MANAGEMENT
         ScreenController.registerScreen(
-            "Laundry Services",
-            new PlaceholderPanel(
-                "Services",
-                "Manage laundry service types and rates.",
-                this::showDashboard
-            )
+                "Laundry Services",
+                new PlaceholderPanel(
+                        "Services",
+                        "Manage laundry service types and rates.",
+                        this::showDashboard
+                )
         );
 
         // ORDER MANAGEMENT
         ScreenController.registerScreen(
-            "Orders",
-            new PlaceholderPanel(
                 "Orders",
-                "Manage and track laundry orders.",
-                this::showDashboard
-            )
+                new PlaceholderPanel(
+                        "Orders",
+                        "Manage and track laundry orders.",
+                        this::showDashboard
+                )
         );
 
         // PAYMENT AND RECEIPT MANAGEMENT
         ScreenController.registerScreen(
-            "Payments",
-            new PaymentsPanel(OrderController)
+                "Payments",
+                new PaymentsPanel(OrderController)
         );
 
-        // ORDER AND PAYMENT HISTORY
+        // TRANSACTION HISTORY
         ScreenController.registerScreen(
-            "History",
-            new HistoryPanel(OrderController)
+                "History",
+                new HistoryPanel(OrderController)
         );
 
-        // DAILY TRANSACTION SUMMARY
+        // DAILY SUMMARY AND SALES REVENUE REPORTING
         ScreenController.registerScreen(
-            "Reports",
-            new DailySummaryPanel(OrderController)
+                "Reports",
+                new ReportsPanel(OrderController)
         );
     }
 
@@ -132,14 +135,14 @@ public class MainFrame extends JFrame {
 
         // NAVIGATE TO SELECTED SCREEN
         boolean IsDisplayed =
-            ScreenController.showScreen(PageName);
+                ScreenController.showScreen(PageName);
 
         // HANDLE INVALID NAVIGATION
         if (!IsDisplayed) {
 
             UIDialog.showError(
-                this,
-                "The selected screen is unavailable."
+                    this,
+                    "The selected screen is unavailable."
             );
 
             return;
@@ -163,7 +166,8 @@ public class MainFrame extends JFrame {
 
     // REPLACE PLACEHOLDER WITH ACTUAL MODULE
     public void replacePage(
-            String PageName, JPanel ModulePanel) {
+            String PageName,
+            JPanel ModulePanel) {
 
         if ("Services".equals(PageName)) {
 
@@ -171,8 +175,8 @@ public class MainFrame extends JFrame {
         }
 
         ScreenController.replaceScreen(
-            PageName,
-            ModulePanel
+                PageName,
+                ModulePanel
         );
     }
 

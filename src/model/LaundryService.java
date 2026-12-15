@@ -2,17 +2,42 @@ package model;
 
 public class LaundryService {
 
-    private int serviceId;
+    public enum Category {
+        WASHING,
+        DRYING,
+        IRONING,
+        FOLDING,
+        WASH_AND_DRY,
+        OTHER
+    }
+
+    private final int serviceId;
     private String serviceName;
     private double pricePerKilo;
     private String description;
+    private Category category;
+    private boolean active;
 
     public LaundryService(int serviceId, String serviceName,
                           double pricePerKilo, String description) {
+        this(serviceId, serviceName, pricePerKilo,
+             description, Category.OTHER);
+    }
+
+    public LaundryService(int serviceId, String serviceName,
+                          double pricePerKilo, String description,
+                          Category category) {
+
+        if (serviceId <= 0) {
+            throw new IllegalArgumentException("Invalid service ID.");
+        }
+
         this.serviceId = serviceId;
-        this.serviceName = serviceName;
-        this.pricePerKilo = pricePerKilo;
-        this.description = description;
+        setServiceName(serviceName);
+        setPricePerKilo(pricePerKilo);
+        setDescription(description);
+        setCategory(category);
+        this.active = true;
     }
 
     public int getServiceId() {
@@ -31,24 +56,53 @@ public class LaundryService {
         return description;
     }
 
+    public Category getCategory() {
+        return category;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
     public void setServiceName(String serviceName) {
-        this.serviceName = serviceName;
+        if (serviceName == null || serviceName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Service name is required.");
+        }
+        this.serviceName = serviceName.trim();
     }
 
     public void setPricePerKilo(double pricePerKilo) {
-        if (pricePerKilo < 0) {
-            throw new IllegalArgumentException("Price cannot be negative.");
+        if (!Double.isFinite(pricePerKilo) || pricePerKilo < 0) {
+            throw new IllegalArgumentException("Invalid service rate.");
         }
         this.pricePerKilo = pricePerKilo;
     }
 
     public void setDescription(String description) {
-        this.description = description;
+        if (description == null || description.trim().isEmpty()) {
+            throw new IllegalArgumentException("Description is required.");
+        }
+        this.description = description.trim();
+    }
+
+    public void setCategory(Category category) {
+        if (category == null) {
+            throw new IllegalArgumentException("Category is required.");
+        }
+        this.category = category;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     @Override
     public String toString() {
-        return serviceName + " - ₱" + pricePerKilo
-                + " per kilo (" + description + ")";
+        return "Service ID: " + serviceId
+                + "\nService Name: " + serviceName
+                + "\nCategory: " + category
+                + "\nRate: ₱" + pricePerKilo + " per kilo"
+                + "\nDescription: " + description
+                + "\nStatus: " + (active ? "Active" : "Inactive");
     }
 }

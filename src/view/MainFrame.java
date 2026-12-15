@@ -1,5 +1,6 @@
-
 package view;
+
+import manager.OrderManager;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -18,48 +19,42 @@ public class MainFrame extends JFrame {
             new Color(245, 247, 250);
 
     private JPanel contentPanel;
-
     private NavigationPanel navigationPanel;
 
-    public MainFrame() {
+    // Shared manager for orders and payments
+    private final OrderManager orderManager = new OrderManager();
 
-        // Window settings
+    public MainFrame() {
         setTitle("Laundry Service Management System");
         setSize(1200, 750);
         setMinimumSize(new Dimension(950, 600));
-
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-
         setLayout(new BorderLayout());
 
-        // Sidebar
-        navigationPanel =
-                new NavigationPanel(this::showPage);
-
+        navigationPanel = new NavigationPanel(this::showPage);
         add(navigationPanel, BorderLayout.WEST);
 
-        // Main content area
         contentPanel = new JPanel(new BorderLayout());
-
         contentPanel.setBackground(BACKGROUND_COLOR);
-
         add(contentPanel, BorderLayout.CENTER);
 
-        // Display dashboard by default
         showPage("Dashboard");
     }
 
-    // Displays the selected page
     private void showPage(String pageName) {
-
         contentPanel.removeAll();
 
         switch (pageName) {
-
             case "Dashboard":
                 contentPanel.add(
                         new DashboardPanel(),
+                        BorderLayout.CENTER);
+                break;
+
+            case "Payments":
+                contentPanel.add(
+                        new PaymentsPanel(orderManager),
                         BorderLayout.CENTER);
                 break;
 
@@ -74,37 +69,25 @@ public class MainFrame extends JFrame {
         contentPanel.repaint();
     }
 
-    // Temporary pages for unfinished modules
     private JPanel createPlaceholderPanel(String pageName) {
-
         JPanel panel = new JPanel(new BorderLayout());
-
         panel.setBackground(BACKGROUND_COLOR);
 
         JLabel message = new JLabel(
                 pageName + " Module",
                 SwingConstants.CENTER);
 
-        message.setFont(new Font(
-                "SansSerif", Font.BOLD, 25));
-
-        message.setForeground(
-                new Color(35, 50, 75));
+        message.setFont(new Font("SansSerif", Font.BOLD, 25));
+        message.setForeground(new Color(35, 50, 75));
 
         panel.add(message, BorderLayout.CENTER);
-
         return panel;
     }
 
-    // Application launcher for testing
     public static void main(String[] args) {
-
         SwingUtilities.invokeLater(() -> {
-
             MainFrame frame = new MainFrame();
-
             frame.setVisible(true);
-
         });
     }
 }

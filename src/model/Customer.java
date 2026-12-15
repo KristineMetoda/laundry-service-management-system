@@ -2,17 +2,24 @@ package model;
 
 public class Customer {
 
-    private int customerId;
+    private final int customerId;
     private String name;
     private String phoneNumber;
     private String address;
 
     public Customer(int customerId, String name,
                     String phoneNumber, String address) {
+
+        if (customerId <= 0) {
+            throw new IllegalArgumentException(
+                "Customer ID must be positive."
+            );
+        }
+
         this.customerId = customerId;
-        this.name = name;
-        this.phoneNumber = phoneNumber;
-        this.address = address;
+        setName(name);
+        setPhoneNumber(phoneNumber);
+        setAddress(address);
     }
 
     public int getCustomerId() {
@@ -32,15 +39,43 @@ public class Customer {
     }
 
     public void setName(String name) {
-        this.name = name;
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                "Customer name cannot be empty."
+            );
+        }
+
+        this.name = name.trim();
     }
 
     public void setPhoneNumber(String phoneNumber) {
-        this.phoneNumber = phoneNumber;
+        if (phoneNumber == null ||
+            phoneNumber.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                "Phone number cannot be empty."
+            );
+        }
+
+        String cleaned = phoneNumber.trim();
+
+        if (!cleaned.matches("[0-9+()\\- ]+") ||
+            cleaned.replaceAll("[^0-9]", "").length() < 7) {
+            throw new IllegalArgumentException(
+                "Invalid phone number."
+            );
+        }
+
+        this.phoneNumber = cleaned;
     }
 
     public void setAddress(String address) {
-        this.address = address;
+        if (address == null || address.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                "Address cannot be empty."
+            );
+        }
+
+        this.address = address.trim();
     }
 
     @Override

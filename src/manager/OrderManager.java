@@ -7,10 +7,12 @@ import java.util.List;
 
 public class OrderManager {
 
-    private List<LaundryOrder> orders = new ArrayList<>();
-    private List<Payment> payments = new ArrayList<>();
+    private final List<LaundryOrder> orders = new ArrayList<>();
+    private final List<Payment> payments = new ArrayList<>();
 
+    // Add order
     public void addOrder(LaundryOrder order) {
+
         if (order == null) {
             throw new IllegalArgumentException(
                 "Order cannot be null."
@@ -26,20 +28,40 @@ public class OrderManager {
         orders.add(order);
     }
 
+    // View all orders
     public List<LaundryOrder> getAllOrders() {
         return new ArrayList<>(orders);
     }
 
+    // Search order by ID
     public LaundryOrder findOrderById(int orderId) {
+
         for (LaundryOrder order : orders) {
             if (order.getOrderId() == orderId) {
                 return order;
             }
         }
+
         return null;
     }
 
+    // Check customer order references
+    public boolean hasOrdersForCustomer(int customerId) {
+
+        for (LaundryOrder order : orders) {
+
+            if (order.getCustomer() != null &&
+                order.getCustomer().getCustomerId() == customerId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Update order status
     public boolean updateOrderStatus(int orderId, String status) {
+
         LaundryOrder order = findOrderById(orderId);
 
         if (order == null) {
@@ -50,7 +72,9 @@ public class OrderManager {
         return true;
     }
 
+    // Delete order
     public boolean deleteOrder(int orderId) {
+
         LaundryOrder order = findOrderById(orderId);
 
         if (order == null) {
@@ -61,7 +85,9 @@ public class OrderManager {
         return true;
     }
 
+    // Add payment
     public void addPayment(Payment payment) {
+
         if (payment == null) {
             throw new IllegalArgumentException(
                 "Payment cannot be null."
@@ -77,6 +103,7 @@ public class OrderManager {
         payments.add(payment);
     }
 
+    // View all payments
     public List<Payment> getAllPayments() {
         return new ArrayList<>(payments);
     }

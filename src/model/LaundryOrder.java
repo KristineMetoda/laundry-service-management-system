@@ -10,7 +10,11 @@ public class LaundryOrder {
     private final Customer customer;
     private final LaundryService service;
     private final double weight;
-    private final double totalAmount;
+
+    // Preserve original service pricing
+    private final double savedRate;
+    private final LaundryService.PricingType savedPricingType;
+
     private final LocalDate orderDate;
 
     private LocalDate expectedCompletionDate;
@@ -42,8 +46,8 @@ public class LaundryOrder {
         this.service = service;
         this.weight = weight;
 
-        // Preserve the original price at order creation
-        this.totalAmount = weight * service.getPricePerKilo();
+        this.savedRate = service.getRate();
+        this.savedPricingType = service.getPricingType();
 
         this.orderDate = LocalDate.now();
         this.expectedCompletionDate = orderDate.plusDays(3);
@@ -66,8 +70,12 @@ public class LaundryOrder {
         return weight;
     }
 
-    public double getTotalAmount() {
-        return totalAmount;
+    public double getSavedRate() {
+        return savedRate;
+    }
+
+    public LaundryService.PricingType getSavedPricingType() {
+        return savedPricingType;
     }
 
     public LocalDate getOrderDate() {
@@ -80,6 +88,29 @@ public class LaundryOrder {
 
     public String getStatus() {
         return status;
+    }
+
+    // Calculate the complete order charge
+    public double getTotalAmount() {
+
+        double total = 0;
+
+        if (items.isEmpty()) {
+
+            // Backward compatibility for orders without item details
+            if (savedPricingType == LaundryService.PricingType.PER_KILO) {
+                total = weight * savedRate;
+            }
+
+        } else {
+
+            // Calculate using all recorded laundry items
+            for (LaundryItem item : items) {
+                total += item.calculateCharge();
+            }
+        }
+
+        return Math.round(total * 100.0) / 100.0;
     }
 
     public void setExpectedCompletionDate(LocalDate date) {
@@ -118,14 +149,32 @@ public class LaundryOrder {
 
     @Override
     public String toString() {
-        return "Order ID: " + orderId
-                + "\nCustomer: " + customer.getName()
-                + "\nService: " + service.getServiceName()
-                + "\nOrder Date: " + orderDate
-                + "\nExpected Completion: " + expectedCompletionDate
-                + "\nWeight: " + weight + " kg"
-                + "\nTotal: " + totalAmount
-                + "\nStatus: " + status
-                + "\nNumber of Items: " + items.size();
+
+        StringBuilder details = new StringBuilder();
+
+        details.append("Order ID: ").append(orderId)
+                .append("\nCustomer: ").append(customer.getName())
+                .append("\nService: ").append(service.getServiceName())
+                .append("\nOrder Date: ").append(orderDate)
+                .append("\nExpected Completion: ")
+                .append(expectedCompletionDate)
+                .append("\nWeight: ").append(weight).append(" kg");
+
+        details.append("\n\nLAUNDRY ITEMS:");
+
+        if (items.isEmpty()) {
+            details.append("\nNo items recorded.");
+        } else {
+            for (LaundryItem item : items) {
+                details.append("\n\n")
+                        .append(item.toString());
+            }
+        }
+
+        details.append("\n\nTotal: ₱").append(getTotalAmount())
+                .append("\nStatus: ").append(status)
+                .append("\nNumber of Items: ").append(items.size());
+
+        return details.toString();
     }
 }

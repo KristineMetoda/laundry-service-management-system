@@ -9,7 +9,6 @@ public class CustomerManager {
     private final List<Customer> customers = new ArrayList<>();
     private int nextCustomerId = 1;
 
-    // Register customer
     public Customer createCustomer(
             String name, String phoneNumber, String address) {
 
@@ -22,7 +21,6 @@ public class CustomerManager {
         return customer;
     }
 
-    // Add customer
     public void addCustomer(Customer customer) {
 
         if (customer == null) {
@@ -42,12 +40,10 @@ public class CustomerManager {
         }
     }
 
-    // View all customers
     public List<Customer> getAllCustomers() {
         return new ArrayList<>(customers);
     }
 
-    // Search by customer ID
     public Customer findCustomerById(int customerId) {
 
         for (Customer customer : customers) {
@@ -59,7 +55,6 @@ public class CustomerManager {
         return null;
     }
 
-    // Search by exact name
     public Customer searchCustomerByName(String name) {
 
         if (name == null || name.trim().isEmpty()) {
@@ -75,7 +70,6 @@ public class CustomerManager {
         return null;
     }
 
-    // Search customers by ID, name, phone, or address
     public List<Customer> searchCustomers(String keyword) {
 
         List<Customer> results = new ArrayList<>();
@@ -100,7 +94,6 @@ public class CustomerManager {
         return results;
     }
 
-    // Update customer
     public boolean updateCustomer(
             int customerId,
             String name,
@@ -113,14 +106,17 @@ public class CustomerManager {
             return false;
         }
 
-        customer.setName(name);
-        customer.setPhoneNumber(phoneNumber);
-        customer.setAddress(address);
+        // Validate all fields before changing the original record.
+        Customer validatedCustomer = new Customer(
+                customerId, name, phoneNumber, address);
+
+        customer.setName(validatedCustomer.getName());
+        customer.setPhoneNumber(validatedCustomer.getPhoneNumber());
+        customer.setAddress(validatedCustomer.getAddress());
 
         return true;
     }
 
-    // Delete customer
     public boolean deleteCustomer(int customerId) {
 
         Customer customer = findCustomerById(customerId);
@@ -133,7 +129,6 @@ public class CustomerManager {
         return true;
     }
 
-    // Delete customer with order protection
     public boolean deleteCustomer(
             int customerId, OrderManager orderManager) {
 
@@ -156,7 +151,6 @@ public class CustomerManager {
         return true;
     }
 
-    // Clear search: return all customers
     public List<Customer> clearCustomerSearch() {
         return getAllCustomers();
     }

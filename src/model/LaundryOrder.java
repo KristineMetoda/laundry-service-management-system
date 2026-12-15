@@ -11,7 +11,6 @@ public class LaundryOrder {
     private final LaundryService service;
     private final double weight;
 
-    // Preserve original service pricing
     private final double savedRate;
     private final LaundryService.PricingType savedPricingType;
 
@@ -32,6 +31,12 @@ public class LaundryOrder {
         if (customer == null || service == null) {
             throw new IllegalArgumentException(
                 "Customer and service are required."
+            );
+        }
+
+        if (!service.isActive()) {
+            throw new IllegalArgumentException(
+                "Cannot create an order using an inactive service."
             );
         }
 
@@ -90,21 +95,18 @@ public class LaundryOrder {
         return status;
     }
 
-    // Calculate the complete order charge
     public double getTotalAmount() {
 
         double total = 0;
 
         if (items.isEmpty()) {
 
-            // Backward compatibility for orders without item details
             if (savedPricingType == LaundryService.PricingType.PER_KILO) {
                 total = weight * savedRate;
             }
 
         } else {
 
-            // Calculate using all recorded laundry items
             for (LaundryItem item : items) {
                 total += item.calculateCharge();
             }
@@ -114,6 +116,7 @@ public class LaundryOrder {
     }
 
     public void setExpectedCompletionDate(LocalDate date) {
+
         if (date == null || date.isBefore(orderDate)) {
             throw new IllegalArgumentException(
                 "Expected completion date cannot be before order date."
@@ -124,6 +127,7 @@ public class LaundryOrder {
     }
 
     public void setStatus(String status) {
+
         if (status == null || status.trim().isEmpty()) {
             throw new IllegalArgumentException(
                 "Status cannot be empty."
@@ -134,6 +138,7 @@ public class LaundryOrder {
     }
 
     public void addItem(LaundryItem item) {
+
         if (item == null) {
             throw new IllegalArgumentException(
                 "Laundry item cannot be null."
@@ -166,8 +171,7 @@ public class LaundryOrder {
             details.append("\nNo items recorded.");
         } else {
             for (LaundryItem item : items) {
-                details.append("\n\n")
-                        .append(item.toString());
+                details.append("\n\n").append(item);
             }
         }
 

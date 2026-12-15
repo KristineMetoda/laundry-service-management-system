@@ -1,5 +1,8 @@
 package model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class LaundryOrder {
 
     private int orderId;
@@ -8,6 +11,9 @@ public class LaundryOrder {
     private double weight;
     private double totalAmount;
     private String status;
+
+    // Laundry items associated with this order
+    private List<LaundryItem> items = new ArrayList<>();
 
     public LaundryOrder(int orderId, Customer customer,
                         LaundryService service, double weight) {
@@ -18,7 +24,7 @@ public class LaundryOrder {
             );
         }
 
-        if (weight <= 0) {
+        if (!Double.isFinite(weight) || weight <= 0) {
             throw new IllegalArgumentException(
                 "Weight must be greater than zero."
             );
@@ -28,7 +34,10 @@ public class LaundryOrder {
         this.customer = customer;
         this.service = service;
         this.weight = weight;
+
+        // Record the total when the order is created
         this.totalAmount = weight * service.getPricePerKilo();
+
         this.status = "Pending";
     }
 
@@ -56,13 +65,30 @@ public class LaundryOrder {
         return status;
     }
 
+    // Add a laundry item to this order
+    public void addItem(LaundryItem item) {
+        if (item == null) {
+            throw new IllegalArgumentException(
+                "Laundry item cannot be null."
+            );
+        }
+
+        items.add(item);
+    }
+
+    // Get all laundry items in this order
+    public List<LaundryItem> getItems() {
+        return new ArrayList<>(items);
+    }
+
     public void setStatus(String status) {
         if (status == null || status.trim().isEmpty()) {
             throw new IllegalArgumentException(
                 "Status cannot be empty."
             );
         }
-        this.status = status;
+
+        this.status = status.trim();
     }
 
     @Override
@@ -71,7 +97,8 @@ public class LaundryOrder {
                 + "\nCustomer: " + customer.getName()
                 + "\nService: " + service.getServiceName()
                 + "\nWeight: " + weight + " kg"
-                + "\nTotal: ₱" + totalAmount
-                + "\nStatus: " + status;
+                + "\nTotal: " + totalAmount
+                + "\nStatus: " + status
+                + "\nNumber of Items: " + items.size();
     }
 }

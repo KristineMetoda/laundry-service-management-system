@@ -105,7 +105,7 @@ public class CustomerManager {
             return false;
         }
 
-        // Validate all fields before changing the original record.
+        // VALIDATE ALL FIELDS BEFORE CHANGING THE ORIGINAL RECORD
         Customer validatedCustomer = new Customer(
                 customerId, name, phoneNumber, address);
 

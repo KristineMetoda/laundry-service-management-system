@@ -17,11 +17,16 @@ public class OrderManager {
     public static final String READY_FOR_PICKUP = "Ready for Pickup";
     public static final String RELEASED = "Released";
 
+    public static final String UNPAID = "Unpaid";
+    public static final String PARTIALLY_PAID = "Partially Paid";
+    public static final String PAID = "Paid";
+
     private final List<LaundryOrder> orders = new ArrayList<>();
     private final List<Payment> payments = new ArrayList<>();
     private final List<StatusHistoryEntry> statusHistory = new ArrayList<>();
 
     private int nextOrderId = 1;
+    private int nextPaymentId = 1;
 
     // Status history
     public static class StatusHistoryEntry {
@@ -130,7 +135,7 @@ public class OrderManager {
         return results;
     }
 
-    // Search orders by order ID, customer ID, name, or phone
+    // Search orders
     public List<LaundryOrder> searchOrders(String keyword) {
 
         List<LaundryOrder> results = new ArrayList<>();
@@ -157,12 +162,11 @@ public class OrderManager {
         return results;
     }
 
-    // Check if customer has orders
     public boolean hasOrdersForCustomer(int customerId) {
         return !findOrdersByCustomerId(customerId).isEmpty();
     }
 
-    // Get supported statuses
+    // Supported order statuses
     public List<String> getSupportedStatuses() {
 
         List<String> statuses = new ArrayList<>();
@@ -175,7 +179,6 @@ public class OrderManager {
         return statuses;
     }
 
-    // Validate status transition
     public boolean isValidTransition(String current, String next) {
 
         if (current == null || next == null) {
@@ -185,16 +188,12 @@ public class OrderManager {
         switch (current) {
             case RECEIVED:
                 return next.equals(WASHING);
-
             case WASHING:
                 return next.equals(READY_FOR_PICKUP);
-
             case READY_FOR_PICKUP:
                 return next.equals(RELEASED);
-
             case RELEASED:
                 return false;
-
             default:
                 return false;
         }
@@ -223,7 +222,6 @@ public class OrderManager {
         return true;
     }
 
-    // Record status history
     private void recordStatus(LaundryOrder order) {
 
         statusHistory.add(
@@ -252,10 +250,9 @@ public class OrderManager {
         return results;
     }
 
-    // Filter orders by date range (inclusive)
+    // Filter orders by date
     public List<LaundryOrder> filterOrdersByDate(
-            LocalDate startDate,
-            LocalDate endDate) {
+            LocalDate startDate, LocalDate endDate) {
 
         List<LaundryOrder> results = new ArrayList<>();
 
@@ -266,13 +263,13 @@ public class OrderManager {
 
         for (LaundryOrder order : orders) {
 
-            LocalDate orderDate = order.getOrderDate();
+            LocalDate date = order.getOrderDate();
 
             boolean afterStart = startDate == null
-                    || !orderDate.isBefore(startDate);
+                    || !date.isBefore(startDate);
 
             boolean beforeEnd = endDate == null
-                    || !orderDate.isAfter(endDate);
+                    || !date.isAfter(endDate);
 
             if (afterStart && beforeEnd) {
                 results.add(order);
@@ -282,11 +279,9 @@ public class OrderManager {
         return results;
     }
 
-    // Filter by status and date range together
+    // Filter by status and date
     public List<LaundryOrder> filterOrders(
-            String status,
-            LocalDate startDate,
-            LocalDate endDate) {
+            String status, LocalDate startDate, LocalDate endDate) {
 
         List<LaundryOrder> results = new ArrayList<>();
 
@@ -301,13 +296,13 @@ public class OrderManager {
                     || status.trim().isEmpty()
                     || order.getStatus().equalsIgnoreCase(status.trim());
 
-            LocalDate orderDate = order.getOrderDate();
+            LocalDate date = order.getOrderDate();
 
             boolean matchesStart = startDate == null
-                    || !orderDate.isBefore(startDate);
+                    || !date.isBefore(startDate);
 
             boolean matchesEnd = endDate == null
-                    || !orderDate.isAfter(endDate);
+                    || !date.isAfter(endDate);
 
             if (matchesStatus && matchesStart && matchesEnd) {
                 results.add(order);
@@ -342,11 +337,10 @@ public class OrderManager {
         }
 
         order.setExpectedCompletionDate(date);
-
         return true;
     }
 
-    // Delete order
+    // Delete order only if it has no payment records
     public boolean deleteOrder(int orderId) {
 
         LaundryOrder order = findOrderById(orderId);
@@ -370,7 +364,69 @@ public class OrderManager {
         return true;
     }
 
-    // Add payment
+    // ==============================
+    // PAYMENT PROCESSING
+    // ==============================
+
+    // Supported payment methods
+    public List<String> getSupportedPaymentMethods() {
+
+        List<String> methods = new ArrayList<>();
+
+        methods.add("Cash");
+        methods.add("GCash");
+        methods.add("Bank Transfer");
+
+        return methods;
+    }
+
+    // Record a new payment with automatic payment ID
+    public Payment recordPayment(
+            int orderId, double amount, String paymentMethod) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null) {
+            throw new IllegalArgumentException(
+                    "Cannot record payment. Order does not exist.");
+        }
+
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException(
+                    "Payment amount must be greater than zero.");
+        }
+
+        if (paymentMethod == null ||
+                !getSupportedPaymentMethods().stream()
+                        .anyMatch(method ->
+                                method.equalsIgnoreCase(paymentMethod.trim()))) {
+            throw new IllegalArgumentException(
+                    "Unsupported payment method.");
+        }
+
+        double balance = getOutstandingBalance(orderId);
+
+        if (amount > balance + 0.001) {
+            throw new IllegalArgumentException(
+                    "Payment exceeds outstanding balance of ₱" + balance);
+        }
+
+        Payment payment = new Payment(
+                nextPaymentId,
+                orderId,
+                amount,
+                paymentMethod.trim()
+        );
+
+        payment.setPaymentStatus("Completed");
+
+        payments.add(payment);
+        nextPaymentId++;
+
+        return payment;
+    }
+
+    // Add an existing payment record
     public void addPayment(Payment payment) {
 
         if (payment == null) {
@@ -378,20 +434,135 @@ public class OrderManager {
                     "Payment cannot be null.");
         }
 
-        if (findOrderById(payment.getOrderId()) == null) {
+        LaundryOrder order = findOrderById(payment.getOrderId());
+
+        if (order == null) {
             throw new IllegalArgumentException(
                     "Order does not exist.");
         }
 
+        for (Payment existing : payments) {
+            if (existing.getPaymentId() == payment.getPaymentId()) {
+                throw new IllegalArgumentException(
+                        "Payment ID already exists.");
+            }
+        }
+
+        if (!Double.isFinite(payment.getAmount())
+                || payment.getAmount() <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid payment amount.");
+        }
+
+        if (payment.getAmount() > getOutstandingBalance(
+                payment.getOrderId()) + 0.001) {
+            throw new IllegalArgumentException(
+                    "Payment exceeds outstanding balance.");
+        }
+
+        payment.setPaymentStatus("Completed");
         payments.add(payment);
+
+        if (payment.getPaymentId() >= nextPaymentId) {
+            nextPaymentId = payment.getPaymentId() + 1;
+        }
     }
 
-    // View all payments
+    // Get all payment records
     public List<Payment> getAllPayments() {
         return new ArrayList<>(payments);
     }
 
-    // Clear order search and filters
+    // Get payments for one order
+    public List<Payment> getPaymentsByOrderId(int orderId) {
+
+        List<Payment> results = new ArrayList<>();
+
+        for (Payment payment : payments) {
+            if (payment.getOrderId() == orderId) {
+                results.add(payment);
+            }
+        }
+
+        return results;
+    }
+
+    // Calculate total amount paid for an order
+    public double getTotalPaid(int orderId) {
+
+        double totalPaid = 0;
+
+        for (Payment payment : payments) {
+            if (payment.getOrderId() == orderId
+                    && "Completed".equalsIgnoreCase(
+                            payment.getPaymentStatus())) {
+                totalPaid += payment.getAmount();
+            }
+        }
+
+        return roundMoney(totalPaid);
+    }
+
+    // Calculate remaining balance
+    public double getOutstandingBalance(int orderId) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null) {
+            throw new IllegalArgumentException(
+                    "Order does not exist.");
+        }
+
+        double balance = order.getTotalAmount() - getTotalPaid(orderId);
+
+        return roundMoney(Math.max(0, balance));
+    }
+
+    // Get payment status for an order
+    public String getPaymentStatus(int orderId) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null) {
+            throw new IllegalArgumentException(
+                    "Order does not exist.");
+        }
+
+        double paid = getTotalPaid(orderId);
+        double total = order.getTotalAmount();
+
+        if (paid <= 0) {
+            return UNPAID;
+        }
+
+        if (paid + 0.001 < total) {
+            return PARTIALLY_PAID;
+        }
+
+        return PAID;
+    }
+
+    // Calculate actual collected revenue
+    public double getTotalCollectedRevenue() {
+
+        double revenue = 0;
+
+        for (Payment payment : payments) {
+            if ("Completed".equalsIgnoreCase(
+                    payment.getPaymentStatus())) {
+                revenue += payment.getAmount();
+            }
+        }
+
+        return roundMoney(revenue);
+    }
+
+    // Round money to two decimal places
+    private double roundMoney(double amount) {
+        return Math.round(amount * 100.0) / 100.0;
+    }
+
+    // Clear order filters
     public List<LaundryOrder> clearOrderFilters() {
         return getAllOrders();
     }

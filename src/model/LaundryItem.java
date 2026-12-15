@@ -2,6 +2,7 @@ package model;
 
 public class LaundryItem {
 
+    private boolean locked;
     private String itemDescription;
     private int quantity;
     private double weight;
@@ -14,10 +15,10 @@ public class LaundryItem {
     public LaundryItem(String itemDescription, int quantity,
                        double weight, LaundryService service) {
 
+        setService(service);
         setItemDescription(itemDescription);
         setQuantity(quantity);
         setWeight(weight);
-        setService(service);
     }
 
     public String getItemDescription() {
@@ -45,6 +46,7 @@ public class LaundryItem {
     }
 
     public void setItemDescription(String itemDescription) {
+        if (locked) throw new IllegalStateException("Recorded item cannot be changed.");
         if (itemDescription == null || itemDescription.trim().isEmpty()) {
             throw new IllegalArgumentException(
                 "Item description is required."
@@ -55,7 +57,8 @@ public class LaundryItem {
     }
 
     public void setQuantity(int quantity) {
-        if (quantity <= 0) {
+        if (locked) throw new IllegalStateException("Recorded item cannot be changed.");
+        if (quantity < 0 || (savedPricingType == LaundryService.PricingType.PER_ITEM && quantity == 0)) {
             throw new IllegalArgumentException(
                 "Quantity must be greater than zero."
             );
@@ -65,7 +68,8 @@ public class LaundryItem {
     }
 
     public void setWeight(double weight) {
-        if (!Double.isFinite(weight) || weight <= 0) {
+        if (locked) throw new IllegalStateException("Recorded item cannot be changed.");
+        if (!Double.isFinite(weight) || weight < 0 || (savedPricingType == LaundryService.PricingType.PER_KILO && weight == 0)) {
             throw new IllegalArgumentException(
                 "Weight must be greater than zero."
             );
@@ -75,6 +79,7 @@ public class LaundryItem {
     }
 
     public void setService(LaundryService service) {
+        if (locked) throw new IllegalStateException("Recorded item cannot be changed.");
         if (service == null) {
             throw new IllegalArgumentException(
                 "Laundry service is required."
@@ -87,12 +92,17 @@ public class LaundryItem {
             );
         }
 
+        if (this.service != null && ((service.getPricingType() == LaundryService.PricingType.PER_KILO && weight <= 0) || (service.getPricingType() == LaundryService.PricingType.PER_ITEM && quantity <= 0))) {
+            throw new IllegalArgumentException("Required measurement is missing.");
+        }
         this.service = service;
 
         // Preserve the rate when the item is created or its service changes.
         this.savedRate = service.getRate();
         this.savedPricingType = service.getPricingType();
     }
+
+    public void lock() { locked = true; }
 
     // Automatically calculate this item's charge.
     public double calculateCharge() {

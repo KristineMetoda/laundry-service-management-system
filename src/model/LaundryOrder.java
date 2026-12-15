@@ -10,6 +10,7 @@ public class LaundryOrder {
     private final Customer customer;
     private final LaundryService service;
     private final double weight;
+    private boolean itemsLocked;
 
     private final double savedRate;
     private final LaundryService.PricingType savedPricingType;
@@ -40,7 +41,7 @@ public class LaundryOrder {
             );
         }
 
-        if (!Double.isFinite(weight) || weight <= 0) {
+        if (!Double.isFinite(weight) || weight < 0 || (service.getPricingType() == LaundryService.PricingType.PER_KILO && weight == 0)) {
             throw new IllegalArgumentException(
                 "Weight must be greater than zero."
             );
@@ -72,7 +73,7 @@ public class LaundryOrder {
     }
 
     public double getWeight() {
-        return weight;
+        return items.isEmpty() ? weight : items.stream().mapToDouble(LaundryItem::getWeight).sum();
     }
 
     public double getSavedRate() {
@@ -145,7 +146,13 @@ public class LaundryOrder {
             );
         }
 
+        if (itemsLocked) throw new IllegalStateException("Recorded order items cannot be changed.");
         items.add(item);
+    }
+
+    public void lockItems() {
+        items.forEach(LaundryItem::lock);
+        itemsLocked = true;
     }
 
     public List<LaundryItem> getItems() {
@@ -163,7 +170,7 @@ public class LaundryOrder {
                 .append("\nOrder Date: ").append(orderDate)
                 .append("\nExpected Completion: ")
                 .append(expectedCompletionDate)
-                .append("\nWeight: ").append(weight).append(" kg");
+                .append("\nWeight: ").append(getWeight()).append(" kg");
 
         details.append("\n\nLAUNDRY ITEMS:");
 

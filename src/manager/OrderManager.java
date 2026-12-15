@@ -1,6 +1,7 @@
 package manager;
 
 import model.LaundryOrder;
+import model.LaundryItem;
 import model.Customer;
 import model.LaundryService;
 import model.Payment;
@@ -67,6 +68,7 @@ public class OrderManager {
             LaundryService service,
             double weight) {
 
+        if (service != null && service.getPricingType() == LaundryService.PricingType.PER_ITEM) throw new IllegalArgumentException("Item-based orders require item quantities.");
         while (findOrderById(nextOrderId) != null) {
             nextOrderId++;
         }
@@ -76,11 +78,26 @@ public class OrderManager {
 
         order.setStatus(RECEIVED);
 
+        order.lockItems();
         orders.add(order);
         recordStatus(order);
 
         nextOrderId++;
 
+        return order;
+    }
+
+    // Create an order from validated laundry items.
+    public LaundryOrder createOrder(Customer customer, List<LaundryItem> items) {
+        if (items == null || items.isEmpty()) throw new IllegalArgumentException("Add at least one laundry item.");
+        double weight = 0;
+        for (LaundryItem item : items) {
+            if (item == null || !item.getService().isActive()) throw new IllegalArgumentException("Select an active service.");
+            weight += item.getWeight();
+        }
+        LaundryOrder order = new LaundryOrder(nextOrderId, customer, items.get(0).getService(), weight);
+        for (LaundryItem item : items) order.addItem(item);
+        addOrder(order);
         return order;
     }
 
@@ -95,7 +112,9 @@ public class OrderManager {
             throw new IllegalArgumentException("Order already exists.");
         }
 
+        if (order.getItems().isEmpty() && order.getSavedPricingType() == LaundryService.PricingType.PER_ITEM) throw new IllegalArgumentException("Item-based orders require items.");
         order.setStatus(RECEIVED);
+        order.lockItems();
         orders.add(order);
         recordStatus(order);
 

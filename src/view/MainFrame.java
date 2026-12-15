@@ -93,11 +93,7 @@ public class MainFrame extends JFrame {
         // ORDER MANAGEMENT
         ScreenController.registerScreen(
                 "Orders",
-                new PlaceholderPanel(
-                        "Orders",
-                        "Manage and track laundry orders.",
-                        this::showDashboard
-                )
+                new OrderPanel(CustomerController, ServiceController, OrderController)
         );
 
         // PAYMENT AND RECEIPT MANAGEMENT

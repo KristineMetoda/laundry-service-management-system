@@ -2,9 +2,15 @@ package view;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+
+import manager.CustomerManager;
+import manager.ServiceManager;
+import manager.OrderManager;
+
 import view.components.UIDialog;
 import view.components.UITheme;
 
@@ -13,6 +19,11 @@ public class MainFrame extends JFrame {
     // APPLICATION COMPONENTS
     private final ScreenManager ScreenController;
     private final NavigationPanel NavigationMenu;
+
+    // SHARED BACKEND MANAGERS
+    private final CustomerManager CustomerController;
+    private final ServiceManager ServiceController;
+    private final OrderManager OrderController;
 
     // CONSTRUCTOR
     public MainFrame() {
@@ -28,15 +39,20 @@ public class MainFrame extends JFrame {
         setLayout(new BorderLayout());
 
         getContentPane().setBackground(
-                UITheme.BACKGROUND
+            UITheme.BACKGROUND
         );
+
+        // INITIALIZE SHARED BACKEND MANAGERS
+        CustomerController = new CustomerManager();
+        ServiceController = new ServiceManager();
+        OrderController = new OrderManager();
 
         // INITIALIZE SCREEN MANAGER
         ScreenController = new ScreenManager();
 
         // INITIALIZE NAVIGATION MENU
         NavigationMenu = new NavigationPanel(
-                this::showPage
+            this::showPage
         );
 
         // REGISTER APPLICATION SCREENS
@@ -44,7 +60,6 @@ public class MainFrame extends JFrame {
 
         // ADD APPLICATION COMPONENTS
         add(NavigationMenu, BorderLayout.WEST);
-
         add(ScreenController, BorderLayout.CENTER);
 
         // DISPLAY DEFAULT SCREEN
@@ -56,58 +71,54 @@ public class MainFrame extends JFrame {
 
         // DASHBOARD
         ScreenController.registerScreen(
-                "Dashboard",
-                new DashboardPanel()
+            "Dashboard",
+            new DashboardPanel()
         );
 
         // CUSTOMER MANAGEMENT
         ScreenController.registerScreen(
+            "Customers",
+            new PlaceholderPanel(
                 "Customers",
-                new PlaceholderPanel(
-                        "Customers",
-                        "Manage customer information and records.",
-                        this::showDashboard
-                )
+                "Manage customer information and records.",
+                this::showDashboard
+            )
         );
 
         // LAUNDRY SERVICE MANAGEMENT
         ScreenController.registerScreen(
-                "Laundry Services",
-                new PlaceholderPanel(
-                        "Services",
-                        "Manage laundry service types and rates.",
-                        this::showDashboard
-                )
+            "Laundry Services",
+            new PlaceholderPanel(
+                "Services",
+                "Manage laundry service types and rates.",
+                this::showDashboard
+            )
         );
 
         // ORDER MANAGEMENT
         ScreenController.registerScreen(
+            "Orders",
+            new PlaceholderPanel(
                 "Orders",
-                new PlaceholderPanel(
-                        "Orders",
-                        "Manage and track laundry orders.",
-                        this::showDashboard
-                )
+                "Manage and track laundry orders.",
+                this::showDashboard
+            )
         );
 
-        // PAYMENT MANAGEMENT
+        // PAYMENT AND RECEIPT MANAGEMENT
         ScreenController.registerScreen(
-                "Payments",
-                new PlaceholderPanel(
-                        "Payments",
-                        "Manage payments and outstanding balances.",
-                        this::showDashboard
-                )
+            "Payments",
+            new PaymentsPanel(OrderController)
         );
 
         // REPORT MANAGEMENT
         ScreenController.registerScreen(
+            "Reports",
+            new PlaceholderPanel(
                 "Reports",
-                new PlaceholderPanel(
-                        "Reports",
-                        "View daily transactions and service summaries.",
-                        this::showDashboard
-                )
+                "View daily transactions and service summaries.",
+                this::showDashboard
+            )
         );
     }
 
@@ -122,14 +133,14 @@ public class MainFrame extends JFrame {
 
         // NAVIGATE TO SELECTED SCREEN
         boolean IsDisplayed =
-                ScreenController.showScreen(PageName);
+            ScreenController.showScreen(PageName);
 
         // HANDLE INVALID NAVIGATION
         if (!IsDisplayed) {
 
             UIDialog.showError(
-                    this,
-                    "The selected screen is unavailable."
+                this,
+                "The selected screen is unavailable."
             );
 
             return;
@@ -161,7 +172,8 @@ public class MainFrame extends JFrame {
         }
 
         ScreenController.replaceScreen(
-                PageName, ModulePanel
+            PageName,
+            ModulePanel
         );
     }
 
@@ -169,6 +181,24 @@ public class MainFrame extends JFrame {
     public int getPageCount() {
 
         return ScreenController.getScreenCount();
+    }
+
+    // GET SHARED CUSTOMER MANAGER
+    public CustomerManager getCustomerManager() {
+
+        return this.CustomerController;
+    }
+
+    // GET SHARED SERVICE MANAGER
+    public ServiceManager getServiceManager() {
+
+        return this.ServiceController;
+    }
+
+    // GET SHARED ORDER MANAGER
+    public OrderManager getOrderManager() {
+
+        return this.OrderController;
     }
 
     // APPLICATION LAUNCHER FOR TESTING

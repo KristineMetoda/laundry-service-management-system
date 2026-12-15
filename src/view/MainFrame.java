@@ -111,6 +111,12 @@ public class MainFrame extends JFrame {
             new PaymentsPanel(OrderController)
         );
 
+        // ORDER AND PAYMENT HISTORY
+        ScreenController.registerScreen(
+            "History",
+            new HistoryPanel(OrderController)
+        );
+
         // REPORT MANAGEMENT
         ScreenController.registerScreen(
             "Reports",

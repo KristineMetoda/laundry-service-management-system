@@ -129,6 +129,7 @@ public class NavigationPanel extends JPanel {
         addNavigationButton(Menu, "Laundry Services");
         addNavigationButton(Menu, "Orders");
         addNavigationButton(Menu, "Payments");
+        addNavigationButton(Menu, "History");
         addNavigationButton(Menu, "Reports");
 
         return Menu;

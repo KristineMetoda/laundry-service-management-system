@@ -4,26 +4,39 @@ import java.time.LocalDateTime;
 
 public class Payment {
 
-    private int paymentId;
-    private int orderId;
-    private double amount;
-    private String paymentMethod;
+    private final int paymentId;
+    private final int orderId;
+    private final double amount;
+    private final String paymentMethod;
     private String paymentStatus;
-    private LocalDateTime paymentDate;
+    private final LocalDateTime paymentDate;
 
     public Payment(int paymentId, int orderId,
                    double amount, String paymentMethod) {
 
-        if (amount <= 0) {
+        if (paymentId <= 0 || orderId <= 0) {
+            throw new IllegalArgumentException(
+                "Invalid payment ID or order ID."
+            );
+        }
+
+        if (!Double.isFinite(amount) || amount <= 0) {
             throw new IllegalArgumentException(
                 "Payment amount must be greater than zero."
+            );
+        }
+
+        if (paymentMethod == null ||
+            paymentMethod.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                "Payment method is required."
             );
         }
 
         this.paymentId = paymentId;
         this.orderId = orderId;
         this.amount = amount;
-        this.paymentMethod = paymentMethod;
+        this.paymentMethod = paymentMethod.trim();
         this.paymentStatus = "Pending";
         this.paymentDate = LocalDateTime.now();
     }
@@ -53,12 +66,14 @@ public class Payment {
     }
 
     public void setPaymentStatus(String paymentStatus) {
-        if (paymentStatus == null || paymentStatus.trim().isEmpty()) {
+        if (paymentStatus == null ||
+            paymentStatus.trim().isEmpty()) {
             throw new IllegalArgumentException(
                 "Payment status cannot be empty."
             );
         }
-        this.paymentStatus = paymentStatus;
+
+        this.paymentStatus = paymentStatus.trim();
     }
 
     @Override

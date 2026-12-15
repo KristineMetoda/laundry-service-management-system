@@ -1,7 +1,11 @@
 package manager;
 
 import model.LaundryOrder;
+import model.Customer;
+import model.LaundryService;
 import model.Payment;
+
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,7 +14,32 @@ public class OrderManager {
     private final List<LaundryOrder> orders = new ArrayList<>();
     private final List<Payment> payments = new ArrayList<>();
 
-    // Add order
+    private int nextOrderId = 1;
+
+    // Create order with automatic unique ID
+    public LaundryOrder createOrder(
+            Customer customer,
+            LaundryService service,
+            double weight) {
+
+        while (findOrderById(nextOrderId) != null) {
+            nextOrderId++;
+        }
+
+        LaundryOrder order = new LaundryOrder(
+            nextOrderId,
+            customer,
+            service,
+            weight
+        );
+
+        orders.add(order);
+        nextOrderId++;
+
+        return order;
+    }
+
+    // Add existing order
     public void addOrder(LaundryOrder order) {
 
         if (order == null) {
@@ -26,6 +55,10 @@ public class OrderManager {
         }
 
         orders.add(order);
+
+        if (order.getOrderId() >= nextOrderId) {
+            nextOrderId = order.getOrderId() + 1;
+        }
     }
 
     // View all orders
@@ -45,22 +78,30 @@ public class OrderManager {
         return null;
     }
 
-    // Check customer order references
-    public boolean hasOrdersForCustomer(int customerId) {
+    // Search orders by customer ID
+    public List<LaundryOrder> findOrdersByCustomerId(
+            int customerId) {
+
+        List<LaundryOrder> result = new ArrayList<>();
 
         for (LaundryOrder order : orders) {
-
-            if (order.getCustomer() != null &&
-                order.getCustomer().getCustomerId() == customerId) {
-                return true;
+            if (order.getCustomer().getCustomerId() == customerId) {
+                result.add(order);
             }
         }
 
-        return false;
+        return result;
+    }
+
+    // Check customer order references
+    public boolean hasOrdersForCustomer(int customerId) {
+
+        return !findOrdersByCustomerId(customerId).isEmpty();
     }
 
     // Update order status
-    public boolean updateOrderStatus(int orderId, String status) {
+    public boolean updateOrderStatus(
+            int orderId, String status) {
 
         LaundryOrder order = findOrderById(orderId);
 
@@ -72,13 +113,33 @@ public class OrderManager {
         return true;
     }
 
-    // Delete order
+    // Update expected completion date
+    public boolean updateExpectedCompletionDate(
+            int orderId, LocalDate date) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null) {
+            return false;
+        }
+
+        order.setExpectedCompletionDate(date);
+        return true;
+    }
+
+    // Delete order only if it has no payment records
     public boolean deleteOrder(int orderId) {
 
         LaundryOrder order = findOrderById(orderId);
 
         if (order == null) {
             return false;
+        }
+
+        for (Payment payment : payments) {
+            if (payment.getOrderId() == orderId) {
+                return false;
+            }
         }
 
         orders.remove(order);

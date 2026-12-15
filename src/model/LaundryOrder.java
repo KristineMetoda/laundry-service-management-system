@@ -1,22 +1,29 @@
 package model;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 public class LaundryOrder {
 
-    private int orderId;
-    private Customer customer;
-    private LaundryService service;
-    private double weight;
-    private double totalAmount;
+    private final int orderId;
+    private final Customer customer;
+    private final LaundryService service;
+    private final double weight;
+    private final double totalAmount;
+    private final LocalDate orderDate;
+
+    private LocalDate expectedCompletionDate;
     private String status;
 
-    // Laundry items associated with this order
-    private List<LaundryItem> items = new ArrayList<>();
+    private final List<LaundryItem> items = new ArrayList<>();
 
     public LaundryOrder(int orderId, Customer customer,
                         LaundryService service, double weight) {
+
+        if (orderId <= 0) {
+            throw new IllegalArgumentException("Invalid order ID.");
+        }
 
         if (customer == null || service == null) {
             throw new IllegalArgumentException(
@@ -35,9 +42,11 @@ public class LaundryOrder {
         this.service = service;
         this.weight = weight;
 
-        // Record the total when the order is created
+        // Preserve the original price at order creation
         this.totalAmount = weight * service.getPricePerKilo();
 
+        this.orderDate = LocalDate.now();
+        this.expectedCompletionDate = orderDate.plusDays(3);
         this.status = "Pending";
     }
 
@@ -61,24 +70,26 @@ public class LaundryOrder {
         return totalAmount;
     }
 
+    public LocalDate getOrderDate() {
+        return orderDate;
+    }
+
+    public LocalDate getExpectedCompletionDate() {
+        return expectedCompletionDate;
+    }
+
     public String getStatus() {
         return status;
     }
 
-    // Add a laundry item to this order
-    public void addItem(LaundryItem item) {
-        if (item == null) {
+    public void setExpectedCompletionDate(LocalDate date) {
+        if (date == null || date.isBefore(orderDate)) {
             throw new IllegalArgumentException(
-                "Laundry item cannot be null."
+                "Expected completion date cannot be before order date."
             );
         }
 
-        items.add(item);
-    }
-
-    // Get all laundry items in this order
-    public List<LaundryItem> getItems() {
-        return new ArrayList<>(items);
+        this.expectedCompletionDate = date;
     }
 
     public void setStatus(String status) {
@@ -91,11 +102,27 @@ public class LaundryOrder {
         this.status = status.trim();
     }
 
+    public void addItem(LaundryItem item) {
+        if (item == null) {
+            throw new IllegalArgumentException(
+                "Laundry item cannot be null."
+            );
+        }
+
+        items.add(item);
+    }
+
+    public List<LaundryItem> getItems() {
+        return new ArrayList<>(items);
+    }
+
     @Override
     public String toString() {
         return "Order ID: " + orderId
                 + "\nCustomer: " + customer.getName()
                 + "\nService: " + service.getServiceName()
+                + "\nOrder Date: " + orderDate
+                + "\nExpected Completion: " + expectedCompletionDate
                 + "\nWeight: " + weight + " kg"
                 + "\nTotal: " + totalAmount
                 + "\nStatus: " + status

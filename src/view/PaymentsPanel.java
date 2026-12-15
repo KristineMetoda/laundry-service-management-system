@@ -17,6 +17,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.Dimension;
+import java.awt.event.HierarchyEvent;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
@@ -65,6 +66,14 @@ public class PaymentsPanel extends JPanel {
 
         add(createTopPanel(), BorderLayout.NORTH);
         add(createCenterPanel(), BorderLayout.CENTER);
+
+        // REFRESH TRANSACTION INFORMATION WHEN RETURNING TO PAYMENTS
+        addHierarchyListener(Event -> {
+            if ((Event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                    && isShowing()) {
+                refreshCurrentOrder();
+            }
+        });
     }
 
     // CREATE HEADER PANEL
@@ -620,6 +629,16 @@ public class PaymentsPanel extends JPanel {
                 "Unable to generate receipt.\n"
                 + Exception.getMessage()
             );
+        }
+    }
+
+    // REFRESH THE CURRENT ORDER WITHOUT INTERRUPTING NAVIGATION
+    public void refreshCurrentOrder() {
+        try {
+            int OrderId = Integer.parseInt(OrderIdField.getText().trim());
+            refreshOrder(OrderId);
+        } catch (NumberFormatException Exception) {
+            resetSummary();
         }
     }
 

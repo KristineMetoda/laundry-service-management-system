@@ -72,7 +72,7 @@ public class MainFrame extends JFrame {
         // DASHBOARD
         ScreenController.registerScreen(
                 "Dashboard",
-                new DashboardPanel()
+                new DashboardPanel(OrderController)
         );
 
         // CUSTOMER MANAGEMENT

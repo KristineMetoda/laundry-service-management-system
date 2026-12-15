@@ -78,21 +78,16 @@ public class MainFrame extends JFrame {
         // CUSTOMER MANAGEMENT
         ScreenController.registerScreen(
                 "Customers",
-                new PlaceholderPanel(
-                        "Customers",
-                        "Manage customer information and records.",
-                        this::showDashboard
+                new CustomerPanel(
+                        CustomerController,
+                        OrderController
                 )
         );
 
         // LAUNDRY SERVICE MANAGEMENT
         ScreenController.registerScreen(
                 "Laundry Services",
-                new PlaceholderPanel(
-                        "Services",
-                        "Manage laundry service types and rates.",
-                        this::showDashboard
-                )
+                new ServicePanel(ServiceController)
         );
 
         // ORDER MANAGEMENT

@@ -32,10 +32,8 @@ public class MainFrame extends JFrame {
         setTitle("Laundry Service Management System");
         setSize(1200, 750);
         setMinimumSize(new Dimension(950, 600));
-
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-
         setLayout(new BorderLayout());
 
         getContentPane().setBackground(
@@ -117,14 +115,10 @@ public class MainFrame extends JFrame {
             new HistoryPanel(OrderController)
         );
 
-        // REPORT MANAGEMENT
+        // DAILY TRANSACTION SUMMARY
         ScreenController.registerScreen(
             "Reports",
-            new PlaceholderPanel(
-                "Reports",
-                "View daily transactions and service summaries.",
-                this::showDashboard
-            )
+            new DailySummaryPanel(OrderController)
         );
     }
 

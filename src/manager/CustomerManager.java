@@ -7,21 +7,14 @@ import java.util.List;
 public class CustomerManager {
 
     private final List<Customer> customers = new ArrayList<>();
-
     private int nextCustomerId = 1;
 
-    // Register customer with automatic ID
+    // Register customer
     public Customer createCustomer(
-            String name,
-            String phoneNumber,
-            String address) {
+            String name, String phoneNumber, String address) {
 
         Customer customer = new Customer(
-            nextCustomerId,
-            name,
-            phoneNumber,
-            address
-        );
+                nextCustomerId, name, phoneNumber, address);
 
         addCustomer(customer);
         nextCustomerId++;
@@ -34,14 +27,12 @@ public class CustomerManager {
 
         if (customer == null) {
             throw new IllegalArgumentException(
-                "Customer cannot be null."
-            );
+                    "Customer cannot be null.");
         }
 
         if (findCustomerById(customer.getCustomerId()) != null) {
             throw new IllegalArgumentException(
-                "Customer ID already exists."
-            );
+                    "Customer ID already exists.");
         }
 
         customers.add(customer);
@@ -56,7 +47,7 @@ public class CustomerManager {
         return new ArrayList<>(customers);
     }
 
-    // Search customer by ID
+    // Search by customer ID
     public Customer findCustomerById(int customerId) {
 
         for (Customer customer : customers) {
@@ -68,7 +59,7 @@ public class CustomerManager {
         return null;
     }
 
-    // Search customer by name
+    // Search by exact name
     public Customer searchCustomerByName(String name) {
 
         if (name == null || name.trim().isEmpty()) {
@@ -82,6 +73,31 @@ public class CustomerManager {
         }
 
         return null;
+    }
+
+    // Search customers by ID, name, phone, or address
+    public List<Customer> searchCustomers(String keyword) {
+
+        List<Customer> results = new ArrayList<>();
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return getAllCustomers();
+        }
+
+        String search = keyword.trim().toLowerCase();
+
+        for (Customer customer : customers) {
+
+            if (String.valueOf(customer.getCustomerId()).contains(search)
+                    || customer.getName().toLowerCase().contains(search)
+                    || customer.getPhoneNumber().toLowerCase().contains(search)
+                    || customer.getAddress().toLowerCase().contains(search)) {
+
+                results.add(customer);
+            }
+        }
+
+        return results;
     }
 
     // Update customer
@@ -104,7 +120,7 @@ public class CustomerManager {
         return true;
     }
 
-    // Delete customer without order checking
+    // Delete customer
     public boolean deleteCustomer(int customerId) {
 
         Customer customer = findCustomerById(customerId);
@@ -119,13 +135,11 @@ public class CustomerManager {
 
     // Delete customer with order protection
     public boolean deleteCustomer(
-            int customerId,
-            OrderManager orderManager) {
+            int customerId, OrderManager orderManager) {
 
         if (orderManager == null) {
             throw new IllegalArgumentException(
-                "Order manager cannot be null."
-            );
+                    "Order manager cannot be null.");
         }
 
         Customer customer = findCustomerById(customerId);
@@ -140,5 +154,10 @@ public class CustomerManager {
 
         customers.remove(customer);
         return true;
+    }
+
+    // Clear search: return all customers
+    public List<Customer> clearCustomerSearch() {
+        return getAllCustomers();
     }
 }

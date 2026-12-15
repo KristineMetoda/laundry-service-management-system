@@ -23,7 +23,7 @@ public class OrderManager {
 
     private int nextOrderId = 1;
 
-    // Status history class
+    // Status history
     public static class StatusHistoryEntry {
 
         private final int orderId;
@@ -99,7 +99,7 @@ public class OrderManager {
         }
     }
 
-    // Get all orders
+    // View all orders
     public List<LaundryOrder> getAllOrders() {
         return new ArrayList<>(orders);
     }
@@ -116,26 +116,53 @@ public class OrderManager {
         return null;
     }
 
-    // Find orders by customer ID
+    // Search orders by customer ID
     public List<LaundryOrder> findOrdersByCustomerId(int customerId) {
 
-        List<LaundryOrder> result = new ArrayList<>();
+        List<LaundryOrder> results = new ArrayList<>();
 
         for (LaundryOrder order : orders) {
             if (order.getCustomer().getCustomerId() == customerId) {
-                result.add(order);
+                results.add(order);
             }
         }
 
-        return result;
+        return results;
     }
 
-    // Check customer orders
+    // Search orders by order ID, customer ID, name, or phone
+    public List<LaundryOrder> searchOrders(String keyword) {
+
+        List<LaundryOrder> results = new ArrayList<>();
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return getAllOrders();
+        }
+
+        String search = keyword.trim().toLowerCase();
+
+        for (LaundryOrder order : orders) {
+
+            Customer customer = order.getCustomer();
+
+            if (String.valueOf(order.getOrderId()).contains(search)
+                    || String.valueOf(customer.getCustomerId()).contains(search)
+                    || customer.getName().toLowerCase().contains(search)
+                    || customer.getPhoneNumber().toLowerCase().contains(search)) {
+
+                results.add(order);
+            }
+        }
+
+        return results;
+    }
+
+    // Check if customer has orders
     public boolean hasOrdersForCustomer(int customerId) {
         return !findOrdersByCustomerId(customerId).isEmpty();
     }
 
-    // Supported statuses
+    // Get supported statuses
     public List<String> getSupportedStatuses() {
 
         List<String> statuses = new ArrayList<>();
@@ -148,7 +175,7 @@ public class OrderManager {
         return statuses;
     }
 
-    // Validate status transitions
+    // Validate status transition
     public boolean isValidTransition(String current, String next) {
 
         if (current == null || next == null) {
@@ -156,7 +183,6 @@ public class OrderManager {
         }
 
         switch (current) {
-
             case RECEIVED:
                 return next.equals(WASHING);
 
@@ -174,7 +200,7 @@ public class OrderManager {
         }
     }
 
-    // Update status
+    // Update order status
     public boolean updateOrderStatus(int orderId, String newStatus) {
 
         LaundryOrder order = findOrderById(orderId);
@@ -197,7 +223,7 @@ public class OrderManager {
         return true;
     }
 
-    // Record status update
+    // Record status history
     private void recordStatus(LaundryOrder order) {
 
         statusHistory.add(
@@ -208,36 +234,101 @@ public class OrderManager {
         );
     }
 
-    // Search orders by status
+    // Get orders by status
     public List<LaundryOrder> getOrdersByStatus(String status) {
 
-        List<LaundryOrder> result = new ArrayList<>();
+        List<LaundryOrder> results = new ArrayList<>();
 
-        if (status == null) {
-            return result;
+        if (status == null || status.trim().isEmpty()) {
+            return getAllOrders();
         }
 
         for (LaundryOrder order : orders) {
-            if (order.getStatus().equalsIgnoreCase(status)) {
-                result.add(order);
+            if (order.getStatus().equalsIgnoreCase(status.trim())) {
+                results.add(order);
             }
         }
 
-        return result;
+        return results;
+    }
+
+    // Filter orders by date range (inclusive)
+    public List<LaundryOrder> filterOrdersByDate(
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        List<LaundryOrder> results = new ArrayList<>();
+
+        if (startDate != null && endDate != null
+                && startDate.isAfter(endDate)) {
+            return results;
+        }
+
+        for (LaundryOrder order : orders) {
+
+            LocalDate orderDate = order.getOrderDate();
+
+            boolean afterStart = startDate == null
+                    || !orderDate.isBefore(startDate);
+
+            boolean beforeEnd = endDate == null
+                    || !orderDate.isAfter(endDate);
+
+            if (afterStart && beforeEnd) {
+                results.add(order);
+            }
+        }
+
+        return results;
+    }
+
+    // Filter by status and date range together
+    public List<LaundryOrder> filterOrders(
+            String status,
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        List<LaundryOrder> results = new ArrayList<>();
+
+        if (startDate != null && endDate != null
+                && startDate.isAfter(endDate)) {
+            return results;
+        }
+
+        for (LaundryOrder order : orders) {
+
+            boolean matchesStatus = status == null
+                    || status.trim().isEmpty()
+                    || order.getStatus().equalsIgnoreCase(status.trim());
+
+            LocalDate orderDate = order.getOrderDate();
+
+            boolean matchesStart = startDate == null
+                    || !orderDate.isBefore(startDate);
+
+            boolean matchesEnd = endDate == null
+                    || !orderDate.isAfter(endDate);
+
+            if (matchesStatus && matchesStart && matchesEnd) {
+                results.add(order);
+            }
+        }
+
+        return results;
     }
 
     // Get status history
     public List<StatusHistoryEntry> getStatusHistory(int orderId) {
 
-        List<StatusHistoryEntry> result = new ArrayList<>();
+        List<StatusHistoryEntry> results = new ArrayList<>();
 
         for (StatusHistoryEntry entry : statusHistory) {
             if (entry.getOrderId() == orderId) {
-                result.add(entry);
+                results.add(entry);
             }
         }
 
-        return result;
+        return results;
     }
 
     // Update expected completion date
@@ -264,7 +355,6 @@ public class OrderManager {
             return false;
         }
 
-        // Prevent deleting orders with payments
         for (Payment payment : payments) {
             if (payment.getOrderId() == orderId) {
                 return false;
@@ -284,20 +374,25 @@ public class OrderManager {
     public void addPayment(Payment payment) {
 
         if (payment == null) {
-            throw new IllegalArgumentException("Payment cannot be null.");
+            throw new IllegalArgumentException(
+                    "Payment cannot be null.");
         }
 
         if (findOrderById(payment.getOrderId()) == null) {
             throw new IllegalArgumentException(
-                    "Order does not exist."
-            );
+                    "Order does not exist.");
         }
 
         payments.add(payment);
     }
 
-    // Get all payments
+    // View all payments
     public List<Payment> getAllPayments() {
         return new ArrayList<>(payments);
+    }
+
+    // Clear order search and filters
+    public List<LaundryOrder> clearOrderFilters() {
+        return getAllOrders();
     }
 }

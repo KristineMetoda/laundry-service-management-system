@@ -1,0 +1,569 @@
+package manager;
+
+import model.LaundryOrder;
+import model.Customer;
+import model.LaundryService;
+import model.Payment;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+public class OrderManager {
+
+    public static final String RECEIVED = "Received";
+    public static final String WASHING = "Washing";
+    public static final String READY_FOR_PICKUP = "Ready for Pickup";
+    public static final String RELEASED = "Released";
+
+    public static final String UNPAID = "Unpaid";
+    public static final String PARTIALLY_PAID = "Partially Paid";
+    public static final String PAID = "Paid";
+
+    private final List<LaundryOrder> orders = new ArrayList<>();
+    private final List<Payment> payments = new ArrayList<>();
+    private final List<StatusHistoryEntry> statusHistory = new ArrayList<>();
+
+    private int nextOrderId = 1;
+    private int nextPaymentId = 1;
+
+    // Status history
+    public static class StatusHistoryEntry {
+
+        private final int orderId;
+        private final String status;
+        private final LocalDateTime dateUpdated;
+
+        public StatusHistoryEntry(int orderId, String status) {
+            this.orderId = orderId;
+            this.status = status;
+            this.dateUpdated = LocalDateTime.now();
+        }
+
+        public int getOrderId() {
+            return orderId;
+        }
+
+        public String getStatus() {
+            return status;
+        }
+
+        public LocalDateTime getDateUpdated() {
+            return dateUpdated;
+        }
+
+        @Override
+        public String toString() {
+            return "Order ID: " + orderId
+                    + "\nStatus: " + status
+                    + "\nDate Updated: " + dateUpdated;
+        }
+    }
+
+    // Create order
+    public LaundryOrder createOrder(
+            Customer customer,
+            LaundryService service,
+            double weight) {
+
+        while (findOrderById(nextOrderId) != null) {
+            nextOrderId++;
+        }
+
+        LaundryOrder order = new LaundryOrder(
+                nextOrderId, customer, service, weight);
+
+        order.setStatus(RECEIVED);
+
+        orders.add(order);
+        recordStatus(order);
+
+        nextOrderId++;
+
+        return order;
+    }
+
+    // Add order
+    public void addOrder(LaundryOrder order) {
+
+        if (order == null) {
+            throw new IllegalArgumentException("Order cannot be null.");
+        }
+
+        if (findOrderById(order.getOrderId()) != null) {
+            throw new IllegalArgumentException("Order already exists.");
+        }
+
+        order.setStatus(RECEIVED);
+        orders.add(order);
+        recordStatus(order);
+
+        if (order.getOrderId() >= nextOrderId) {
+            nextOrderId = order.getOrderId() + 1;
+        }
+    }
+
+    // View all orders
+    public List<LaundryOrder> getAllOrders() {
+        return new ArrayList<>(orders);
+    }
+
+    // Find order by ID
+    public LaundryOrder findOrderById(int orderId) {
+
+        for (LaundryOrder order : orders) {
+            if (order.getOrderId() == orderId) {
+                return order;
+            }
+        }
+
+        return null;
+    }
+
+    // Search orders by customer ID
+    public List<LaundryOrder> findOrdersByCustomerId(int customerId) {
+
+        List<LaundryOrder> results = new ArrayList<>();
+
+        for (LaundryOrder order : orders) {
+            if (order.getCustomer().getCustomerId() == customerId) {
+                results.add(order);
+            }
+        }
+
+        return results;
+    }
+
+    // Search orders
+    public List<LaundryOrder> searchOrders(String keyword) {
+
+        List<LaundryOrder> results = new ArrayList<>();
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return getAllOrders();
+        }
+
+        String search = keyword.trim().toLowerCase();
+
+        for (LaundryOrder order : orders) {
+
+            Customer customer = order.getCustomer();
+
+            if (String.valueOf(order.getOrderId()).contains(search)
+                    || String.valueOf(customer.getCustomerId()).contains(search)
+                    || customer.getName().toLowerCase().contains(search)
+                    || customer.getPhoneNumber().toLowerCase().contains(search)) {
+
+                results.add(order);
+            }
+        }
+
+        return results;
+    }
+
+    public boolean hasOrdersForCustomer(int customerId) {
+        return !findOrdersByCustomerId(customerId).isEmpty();
+    }
+
+    // Supported order statuses
+    public List<String> getSupportedStatuses() {
+
+        List<String> statuses = new ArrayList<>();
+
+        statuses.add(RECEIVED);
+        statuses.add(WASHING);
+        statuses.add(READY_FOR_PICKUP);
+        statuses.add(RELEASED);
+
+        return statuses;
+    }
+
+    public boolean isValidTransition(String current, String next) {
+
+        if (current == null || next == null) {
+            return false;
+        }
+
+        switch (current) {
+            case RECEIVED:
+                return next.equals(WASHING);
+            case WASHING:
+                return next.equals(READY_FOR_PICKUP);
+            case READY_FOR_PICKUP:
+                return next.equals(RELEASED);
+            case RELEASED:
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    // Update order status
+    public boolean updateOrderStatus(int orderId, String newStatus) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null || newStatus == null) {
+            return false;
+        }
+
+        if (!getSupportedStatuses().contains(newStatus)) {
+            return false;
+        }
+
+        if (!isValidTransition(order.getStatus(), newStatus)) {
+            return false;
+        }
+
+        order.setStatus(newStatus);
+        recordStatus(order);
+
+        return true;
+    }
+
+    private void recordStatus(LaundryOrder order) {
+
+        statusHistory.add(
+                new StatusHistoryEntry(
+                        order.getOrderId(),
+                        order.getStatus()
+                )
+        );
+    }
+
+    // Get orders by status
+    public List<LaundryOrder> getOrdersByStatus(String status) {
+
+        List<LaundryOrder> results = new ArrayList<>();
+
+        if (status == null || status.trim().isEmpty()) {
+            return getAllOrders();
+        }
+
+        for (LaundryOrder order : orders) {
+            if (order.getStatus().equalsIgnoreCase(status.trim())) {
+                results.add(order);
+            }
+        }
+
+        return results;
+    }
+
+    // Filter orders by date
+    public List<LaundryOrder> filterOrdersByDate(
+            LocalDate startDate, LocalDate endDate) {
+
+        List<LaundryOrder> results = new ArrayList<>();
+
+        if (startDate != null && endDate != null
+                && startDate.isAfter(endDate)) {
+            return results;
+        }
+
+        for (LaundryOrder order : orders) {
+
+            LocalDate date = order.getOrderDate();
+
+            boolean afterStart = startDate == null
+                    || !date.isBefore(startDate);
+
+            boolean beforeEnd = endDate == null
+                    || !date.isAfter(endDate);
+
+            if (afterStart && beforeEnd) {
+                results.add(order);
+            }
+        }
+
+        return results;
+    }
+
+    // Filter by status and date
+    public List<LaundryOrder> filterOrders(
+            String status, LocalDate startDate, LocalDate endDate) {
+
+        List<LaundryOrder> results = new ArrayList<>();
+
+        if (startDate != null && endDate != null
+                && startDate.isAfter(endDate)) {
+            return results;
+        }
+
+        for (LaundryOrder order : orders) {
+
+            boolean matchesStatus = status == null
+                    || status.trim().isEmpty()
+                    || order.getStatus().equalsIgnoreCase(status.trim());
+
+            LocalDate date = order.getOrderDate();
+
+            boolean matchesStart = startDate == null
+                    || !date.isBefore(startDate);
+
+            boolean matchesEnd = endDate == null
+                    || !date.isAfter(endDate);
+
+            if (matchesStatus && matchesStart && matchesEnd) {
+                results.add(order);
+            }
+        }
+
+        return results;
+    }
+
+    // Get status history
+    public List<StatusHistoryEntry> getStatusHistory(int orderId) {
+
+        List<StatusHistoryEntry> results = new ArrayList<>();
+
+        for (StatusHistoryEntry entry : statusHistory) {
+            if (entry.getOrderId() == orderId) {
+                results.add(entry);
+            }
+        }
+
+        return results;
+    }
+
+    // Update expected completion date
+    public boolean updateExpectedCompletionDate(
+            int orderId, LocalDate date) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null || date == null) {
+            return false;
+        }
+
+        order.setExpectedCompletionDate(date);
+        return true;
+    }
+
+    // Delete order only if it has no payment records
+    public boolean deleteOrder(int orderId) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null) {
+            return false;
+        }
+
+        for (Payment payment : payments) {
+            if (payment.getOrderId() == orderId) {
+                return false;
+            }
+        }
+
+        orders.remove(order);
+
+        statusHistory.removeIf(
+                entry -> entry.getOrderId() == orderId
+        );
+
+        return true;
+    }
+
+    // ==============================
+    // PAYMENT PROCESSING
+    // ==============================
+
+    // Supported payment methods
+    public List<String> getSupportedPaymentMethods() {
+
+        List<String> methods = new ArrayList<>();
+
+        methods.add("Cash");
+        methods.add("GCash");
+        methods.add("Bank Transfer");
+
+        return methods;
+    }
+
+    // Record a new payment with automatic payment ID
+    public Payment recordPayment(
+            int orderId, double amount, String paymentMethod) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null) {
+            throw new IllegalArgumentException(
+                    "Cannot record payment. Order does not exist.");
+        }
+
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException(
+                    "Payment amount must be greater than zero.");
+        }
+
+        if (paymentMethod == null ||
+                !getSupportedPaymentMethods().stream()
+                        .anyMatch(method ->
+                                method.equalsIgnoreCase(paymentMethod.trim()))) {
+            throw new IllegalArgumentException(
+                    "Unsupported payment method.");
+        }
+
+        double balance = getOutstandingBalance(orderId);
+
+        if (amount > balance + 0.001) {
+            throw new IllegalArgumentException(
+                    "Payment exceeds outstanding balance of ₱" + balance);
+        }
+
+        Payment payment = new Payment(
+                nextPaymentId,
+                orderId,
+                amount,
+                paymentMethod.trim()
+        );
+
+        payment.setPaymentStatus("Completed");
+
+        payments.add(payment);
+        nextPaymentId++;
+
+        return payment;
+    }
+
+    // Add an existing payment record
+    public void addPayment(Payment payment) {
+
+        if (payment == null) {
+            throw new IllegalArgumentException(
+                    "Payment cannot be null.");
+        }
+
+        LaundryOrder order = findOrderById(payment.getOrderId());
+
+        if (order == null) {
+            throw new IllegalArgumentException(
+                    "Order does not exist.");
+        }
+
+        for (Payment existing : payments) {
+            if (existing.getPaymentId() == payment.getPaymentId()) {
+                throw new IllegalArgumentException(
+                        "Payment ID already exists.");
+            }
+        }
+
+        if (!Double.isFinite(payment.getAmount())
+                || payment.getAmount() <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid payment amount.");
+        }
+
+        if (payment.getAmount() > getOutstandingBalance(
+                payment.getOrderId()) + 0.001) {
+            throw new IllegalArgumentException(
+                    "Payment exceeds outstanding balance.");
+        }
+
+        payment.setPaymentStatus("Completed");
+        payments.add(payment);
+
+        if (payment.getPaymentId() >= nextPaymentId) {
+            nextPaymentId = payment.getPaymentId() + 1;
+        }
+    }
+
+    // Get all payment records
+    public List<Payment> getAllPayments() {
+        return new ArrayList<>(payments);
+    }
+
+    // Get payments for one order
+    public List<Payment> getPaymentsByOrderId(int orderId) {
+
+        List<Payment> results = new ArrayList<>();
+
+        for (Payment payment : payments) {
+            if (payment.getOrderId() == orderId) {
+                results.add(payment);
+            }
+        }
+
+        return results;
+    }
+
+    // Calculate total amount paid for an order
+    public double getTotalPaid(int orderId) {
+
+        double totalPaid = 0;
+
+        for (Payment payment : payments) {
+            if (payment.getOrderId() == orderId
+                    && "Completed".equalsIgnoreCase(
+                            payment.getPaymentStatus())) {
+                totalPaid += payment.getAmount();
+            }
+        }
+
+        return roundMoney(totalPaid);
+    }
+
+    // Calculate remaining balance
+    public double getOutstandingBalance(int orderId) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null) {
+            throw new IllegalArgumentException(
+                    "Order does not exist.");
+        }
+
+        double balance = order.getTotalAmount() - getTotalPaid(orderId);
+
+        return roundMoney(Math.max(0, balance));
+    }
+
+    // Get payment status for an order
+    public String getPaymentStatus(int orderId) {
+
+        LaundryOrder order = findOrderById(orderId);
+
+        if (order == null) {
+            throw new IllegalArgumentException(
+                    "Order does not exist.");
+        }
+
+        double paid = getTotalPaid(orderId);
+        double total = order.getTotalAmount();
+
+        if (paid <= 0) {
+            return UNPAID;
+        }
+
+        if (paid + 0.001 < total) {
+            return PARTIALLY_PAID;
+        }
+
+        return PAID;
+    }
+
+    // Calculate actual collected revenue
+    public double getTotalCollectedRevenue() {
+
+        double revenue = 0;
+
+        for (Payment payment : payments) {
+            if ("Completed".equalsIgnoreCase(
+                    payment.getPaymentStatus())) {
+                revenue += payment.getAmount();
+            }
+        }
+
+        return roundMoney(revenue);
+    }
+
+    // Round money to two decimal places
+    private double roundMoney(double amount) {
+        return Math.round(amount * 100.0) / 100.0;
+    }
+
+    // Clear order filters
+    public List<LaundryOrder> clearOrderFilters() {
+        return getAllOrders();
+    }
+}

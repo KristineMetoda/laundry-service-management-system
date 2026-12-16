@@ -10,6 +10,7 @@ public class Payment {
     private final double amount;
     private final String paymentMethod;
     private String paymentStatus;
+    private manager.OrderManager Owner;
     private final LocalDateTime paymentDate;
 
     public Payment(int paymentId, int orderId,
@@ -78,6 +79,11 @@ public class Payment {
         return paymentDate;
     }
 
+    public void bindManager(manager.OrderManager Manager) {
+        if (Owner != null || Manager == null) throw new IllegalArgumentException("Payment already registered or invalid manager.");
+        Owner = Manager;
+    }
+
     public void setPaymentStatus(String paymentStatus) {
         if (paymentStatus == null ||
             paymentStatus.trim().isEmpty()) {
@@ -86,7 +92,10 @@ public class Payment {
             );
         }
 
-        this.paymentStatus = paymentStatus.trim();
+        String Status = paymentStatus.trim();
+        if (!Status.equals("Pending") && !Status.equals("Completed")) throw new IllegalArgumentException("Unsupported payment status.");
+        if (Owner != null && Status.equals("Pending") && "Released".equals(Owner.findOrderById(orderId).getStatus())) throw new IllegalArgumentException("Released order payment cannot be reopened.");
+        this.paymentStatus = Status;
     }
 
     @Override

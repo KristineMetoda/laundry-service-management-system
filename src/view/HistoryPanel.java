@@ -98,8 +98,15 @@ public class HistoryPanel extends JPanel {
         setBorder(UITheme.createPadding(20));
 
         // INITIALIZE INTERFACE
-        add(createTopPanel(), BorderLayout.NORTH);
-        add(createContentPanel(), BorderLayout.CENTER);
+        JPanel Content = new JPanel(new BorderLayout(0, 15));
+        Content.setOpaque(false);
+        Content.add(createTopPanel(), BorderLayout.NORTH);
+        Content.add(createContentPanel(), BorderLayout.CENTER);
+        Content.setPreferredSize(new Dimension(0, 1000));
+        JScrollPane Scroll = new JScrollPane(Content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        Scroll.setBorder(null);
+        Scroll.getVerticalScrollBar().setUnitIncrement(20);
+        add(Scroll, BorderLayout.CENTER);
 
         // REFRESH WHEN SCREEN BECOMES VISIBLE
         addHierarchyListener(Event -> {

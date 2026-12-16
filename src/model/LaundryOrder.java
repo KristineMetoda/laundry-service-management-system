@@ -11,6 +11,7 @@ public class LaundryOrder {
     private final LaundryService service;
     private final double weight;
     private boolean itemsLocked;
+    private manager.OrderManager Owner;
 
     private final double savedRate;
     private final LaundryService.PricingType savedPricingType;
@@ -98,22 +99,22 @@ public class LaundryOrder {
 
     public double getTotalAmount() {
 
-        double total = 0;
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
 
         if (items.isEmpty()) {
 
             if (savedPricingType == LaundryService.PricingType.PER_KILO) {
-                total = weight * savedRate;
+                total = java.math.BigDecimal.valueOf(weight).multiply(java.math.BigDecimal.valueOf(savedRate));
             }
 
         } else {
 
             for (LaundryItem item : items) {
-                total += item.calculateCharge();
+                total = total.add(java.math.BigDecimal.valueOf(item.calculateCharge()));
             }
         }
 
-        return Math.round(total * 100.0) / 100.0;
+        return LaundryItem.validateCharge(total);
     }
 
     public void setExpectedCompletionDate(LocalDate date) {
@@ -124,10 +125,26 @@ public class LaundryOrder {
             );
         }
 
+        if (Owner != null && !Owner.canModifyOrder(getOrderId())) throw new IllegalArgumentException("Order cannot be modified.");
         this.expectedCompletionDate = date;
     }
 
+    public void bindManager(manager.OrderManager Manager) {
+        if (Owner != null || Manager == null) throw new IllegalArgumentException("Order already managed or invalid manager.");
+        Owner = Manager;
+    }
+
     public void setStatus(String status) {
+        if (Owner != null) throw new IllegalArgumentException("Use OrderManager to update status.");
+        assignStatus(status);
+    }
+
+    public void setManagedStatus(manager.OrderManager Manager, String status) {
+        if (Owner != Manager || Manager == null || !Manager.authorizesStatus(this, status)) throw new IllegalArgumentException("Unauthorized status change.");
+        assignStatus(status);
+    }
+
+    private void assignStatus(String status) {
 
         if (status == null || status.trim().isEmpty()) {
             throw new IllegalArgumentException(

@@ -79,6 +79,8 @@ public class OrderManager {
 
         order.setStatus(RECEIVED);
 
+        order.getTotalAmount();
+        order.bindManager(this);
         order.lockItems();
         orders.add(order);
         recordStatus(order);
@@ -115,6 +117,8 @@ public class OrderManager {
 
         if (order.getItems().isEmpty() && order.getSavedPricingType() == LaundryService.PricingType.PER_ITEM) throw new IllegalArgumentException("Item-based orders require items.");
         order.setStatus(RECEIVED);
+        order.getTotalAmount();
+        order.bindManager(this);
         order.lockItems();
         orders.add(order);
         recordStatus(order);
@@ -242,7 +246,9 @@ public class OrderManager {
             return false;
         }
 
-        order.setStatus(newStatus);
+        AuthorizedOrder = order;
+        AuthorizedStatus = newStatus;
+        try { order.setManagedStatus(this, newStatus); } finally { AuthorizedOrder = null; AuthorizedStatus = null; }
         recordStatus(order);
 
         return true;
@@ -338,6 +344,16 @@ public class OrderManager {
         return results;
     }
 
+    private LaundryOrder AuthorizedOrder;
+    private String AuthorizedStatus;
+    public boolean authorizesStatus(LaundryOrder Order, String Status) {
+        return AuthorizedOrder == Order && java.util.Objects.equals(AuthorizedStatus, Status);
+    }
+    public boolean canModifyOrder(int Id) {
+        LaundryOrder Order = findOrderById(Id);
+        return Order != null && RECEIVED.equals(Order.getStatus()) && getPaymentsByOrderId(Id).isEmpty();
+    }
+
     // Get status history
     public List<StatusHistoryEntry> getStatusHistory(int orderId) {
 
@@ -358,7 +374,7 @@ public class OrderManager {
 
         LaundryOrder order = findOrderById(orderId);
 
-        if (order == null || date == null) {
+        if (order == null || date == null || !canModifyOrder(orderId)) {
             return false;
         }
 
@@ -381,6 +397,7 @@ public class OrderManager {
             }
         }
 
+        if (!RECEIVED.equals(order.getStatus())) return false;
         orders.remove(order);
 
         statusHistory.removeIf(
@@ -431,13 +448,14 @@ public class OrderManager {
         }
 
         Payment.validateAmount(amount);
-        double balance = getOutstandingBalance(orderId);
+        double balance = getReservedBalance(orderId);
 
         if (amount > balance) {
             throw new IllegalArgumentException(
                     "Payment exceeds outstanding balance of ₱" + balance);
         }
 
+        while (payments.stream().anyMatch(P -> P.getPaymentId() == nextPaymentId)) nextPaymentId = nextPaymentId == Integer.MAX_VALUE ? 1 : nextPaymentId + 1;
         Payment payment = new Payment(
                 nextPaymentId,
                 orderId,
@@ -447,8 +465,9 @@ public class OrderManager {
 
         payment.setPaymentStatus("Completed");
 
+        payment.bindManager(this);
         payments.add(payment);
-        nextPaymentId++;
+        nextPaymentId = nextPaymentId == Integer.MAX_VALUE ? 1 : nextPaymentId + 1;
 
         return payment;
     }
@@ -487,18 +506,26 @@ public class OrderManager {
             throw new IllegalArgumentException("Unsupported payment method.");
         }
 
-        if (payment.getAmount() > getOutstandingBalance(
+        if (payment.getAmount() > getReservedBalance(
                 payment.getOrderId())) {
             throw new IllegalArgumentException(
                     "Payment exceeds outstanding balance.");
         }
 
         payment.setPaymentStatus("Completed");
+        payment.bindManager(this);
         payments.add(payment);
 
         if (payment.getPaymentId() >= nextPaymentId) {
-            nextPaymentId = payment.getPaymentId() + 1;
+            nextPaymentId = payment.getPaymentId() == Integer.MAX_VALUE ? 1 : payment.getPaymentId() + 1;
         }
+    }
+
+    // RESERVE ALL REGISTERED PAYMENTS EVEN WHEN PENDING
+    private double getReservedBalance(int Id) {
+        BigDecimal Balance = BigDecimal.valueOf(findOrderById(Id).getTotalAmount());
+        for (Payment Record : payments) if (Record.getOrderId() == Id) Balance = Balance.subtract(BigDecimal.valueOf(Record.getAmount()));
+        return Balance.max(BigDecimal.ZERO).doubleValue();
     }
 
     // Get all payment records

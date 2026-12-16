@@ -107,15 +107,15 @@ public class LaundryItem {
     // Automatically calculate this item's charge.
     public double calculateCharge() {
 
-        double charge;
+        return validateCharge(java.math.BigDecimal.valueOf(savedRate).multiply(java.math.BigDecimal.valueOf(savedPricingType == LaundryService.PricingType.PER_KILO ? weight : quantity)));
+    }
 
-        if (savedPricingType == LaundryService.PricingType.PER_KILO) {
-            charge = weight * savedRate;
-        } else {
-            charge = quantity * savedRate;
-        }
-
-        return Math.round(charge * 100.0) / 100.0;
+    // KEEP CHARGES WITHIN A CENT-PRECISE DOUBLE RANGE
+    static double validateCharge(java.math.BigDecimal Charge) {
+        Charge = Charge.setScale(2, java.math.RoundingMode.HALF_UP);
+        if (Charge.signum() <= 0 || Charge.compareTo(new java.math.BigDecimal("1000000000000.00")) > 0)
+            throw new IllegalArgumentException("Charge must be positive and at most 1 trillion pesos.");
+        return Charge.doubleValue();
     }
 
     @Override

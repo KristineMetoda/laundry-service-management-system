@@ -12,6 +12,7 @@ public class CustomerManager {
     public Customer createCustomer(
             String name, String phoneNumber, String address) {
 
+        while (findCustomerById(nextCustomerId) != null) nextCustomerId = nextCustomerId == Integer.MAX_VALUE ? 1 : nextCustomerId + 1;
         Customer customer = new Customer(
                 nextCustomerId, name, phoneNumber, address);
 
@@ -35,7 +36,7 @@ public class CustomerManager {
         customers.add(customer);
 
         if (customer.getCustomerId() >= nextCustomerId) {
-            nextCustomerId = customer.getCustomerId() + 1;
+            nextCustomerId = customer.getCustomerId() == Integer.MAX_VALUE ? 1 : customer.getCustomerId() + 1;
         }
     }
 

@@ -86,6 +86,7 @@ public class LaundryService {
                 "Invalid service ID."
             );
         }
+        if (this.serviceId != 0 && this.serviceId != serviceId) throw new IllegalArgumentException("Service ID cannot be changed.");
         this.serviceId = serviceId;
     }
 
@@ -104,6 +105,7 @@ public class LaundryService {
                 "Rate must be greater than zero."
             );
         }
+        Payment.validateAmount(rate);
         this.rate = rate;
     }
 

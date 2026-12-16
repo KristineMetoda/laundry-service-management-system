@@ -4,6 +4,9 @@ import model.DailySummary;
 import model.LaundryOrder;
 import model.Payment;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -45,9 +48,9 @@ public class DailySummaryManager {
         // INITIALIZE TRANSACTION TOTALS
         int TotalOrders = DailyOrders.size();
 
-        double TotalOrderValue = 0.00;
-        double TotalCollected = 0.00;
-        double TotalOutstanding = 0.00;
+        BigDecimal TotalOrderValue = BigDecimal.ZERO;
+        BigDecimal TotalCollected = BigDecimal.ZERO;
+        BigDecimal TotalOutstanding = BigDecimal.ZERO;
 
         // INITIALIZE ORDER STATUS COUNTS
         int ReceivedOrders = 0;
@@ -71,14 +74,14 @@ public class DailySummaryManager {
             int OrderId = OrderRecord.getOrderId();
 
             // CALCULATE TOTAL ORDER VALUE
-            TotalOrderValue +=
-                OrderRecord.getTotalAmount();
+            TotalOrderValue = TotalOrderValue.add(BigDecimal.valueOf(
+                OrderRecord.getTotalAmount()));
 
             // CALCULATE OUTSTANDING BALANCE
-            TotalOutstanding +=
+            TotalOutstanding = TotalOutstanding.add(BigDecimal.valueOf(
                 OrderController.getOutstandingBalance(
                     OrderId
-                );
+                )));
 
             // RETRIEVE CURRENT ORDER STATUS
             String OrderStatus =
@@ -144,27 +147,17 @@ public class DailySummaryManager {
         // CALCULATE ACTUAL DAILY PAYMENT COLLECTIONS
         for (Payment PaymentRecord : DailyPayments) {
 
-            TotalCollected +=
-                PaymentRecord.getAmount();
+            TotalCollected = TotalCollected.add(BigDecimal.valueOf(
+                PaymentRecord.getAmount()));
         }
-
-        // ROUND FINANCIAL TOTALS
-        TotalOrderValue =
-            roundMoney(TotalOrderValue);
-
-        TotalCollected =
-            roundMoney(TotalCollected);
-
-        TotalOutstanding =
-            roundMoney(TotalOutstanding);
 
         // CREATE AND RETURN DAILY SUMMARY
         return new DailySummary(
             SelectedDate,
             TotalOrders,
-            TotalOrderValue,
-            TotalCollected,
-            TotalOutstanding,
+            roundMoney(TotalOrderValue),
+            roundMoney(TotalCollected),
+            roundMoney(TotalOutstanding),
             ReceivedOrders,
             WashingOrders,
             ReadyForPickupOrders,
@@ -285,13 +278,13 @@ public class DailySummaryManager {
     public double getTotalOrderValue(
             LocalDate SelectedDate) {
 
-        double TotalOrderValue = 0.00;
+        BigDecimal TotalOrderValue = BigDecimal.ZERO;
 
         for (LaundryOrder OrderRecord :
                 getOrdersByDate(SelectedDate)) {
 
-            TotalOrderValue +=
-                OrderRecord.getTotalAmount();
+            TotalOrderValue = TotalOrderValue.add(BigDecimal.valueOf(
+                OrderRecord.getTotalAmount()));
         }
 
         return roundMoney(TotalOrderValue);
@@ -301,13 +294,13 @@ public class DailySummaryManager {
     public double getTotalCollected(
             LocalDate SelectedDate) {
 
-        double TotalCollected = 0.00;
+        BigDecimal TotalCollected = BigDecimal.ZERO;
 
         for (Payment PaymentRecord :
                 getPaymentsByDate(SelectedDate)) {
 
-            TotalCollected +=
-                PaymentRecord.getAmount();
+            TotalCollected = TotalCollected.add(BigDecimal.valueOf(
+                PaymentRecord.getAmount()));
         }
 
         return roundMoney(TotalCollected);
@@ -317,15 +310,15 @@ public class DailySummaryManager {
     public double getTotalOutstanding(
             LocalDate SelectedDate) {
 
-        double TotalOutstanding = 0.00;
+        BigDecimal TotalOutstanding = BigDecimal.ZERO;
 
         for (LaundryOrder OrderRecord :
                 getOrdersByDate(SelectedDate)) {
 
-            TotalOutstanding +=
+            TotalOutstanding = TotalOutstanding.add(BigDecimal.valueOf(
                 OrderController.getOutstandingBalance(
                     OrderRecord.getOrderId()
-                );
+                )));
         }
 
         return roundMoney(TotalOutstanding);
@@ -384,8 +377,8 @@ public class DailySummaryManager {
     }
 
     // ROUND FINANCIAL AMOUNTS TO TWO DECIMAL PLACES
-    private double roundMoney(double Amount) {
+    private double roundMoney(BigDecimal Amount) {
 
-        return Math.round(Amount * 100.00) / 100.00;
+        return Amount.setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 }

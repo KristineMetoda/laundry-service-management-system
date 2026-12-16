@@ -72,6 +72,10 @@ public class HistoryPanel extends JPanel {
 
     // CONSTRUCTOR
     public HistoryPanel(OrderManager OrderController) {
+        this(OrderController, new ReceiptManager(OrderController));
+    }
+
+    public HistoryPanel(OrderManager OrderController, ReceiptManager ReceiptController) {
 
         if (OrderController == null) {
 
@@ -83,8 +87,10 @@ public class HistoryPanel extends JPanel {
         this.HistoryController =
             new HistoryManager(OrderController);
 
-        this.ReceiptController =
-            new ReceiptManager(OrderController);
+        if (ReceiptController == null || !ReceiptController.usesOrderManager(OrderController)) {
+            throw new IllegalArgumentException("Receipt manager must use the same order manager.");
+        }
+        this.ReceiptController = ReceiptController;
 
         // PANEL CONFIGURATION
         setLayout(new BorderLayout(0, 15));

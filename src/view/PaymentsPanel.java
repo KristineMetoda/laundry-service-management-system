@@ -28,6 +28,8 @@ public class PaymentsPanel extends JPanel {
     private final ReceiptManager ReceiptController;
 
     // INPUT COMPONENTS
+    private boolean PaymentInProgress;
+    private UIButton PaymentButton;
     private JTextField OrderIdField;
     private JTextField AmountField;
     private JComboBox<String> MethodBox;
@@ -48,6 +50,10 @@ public class PaymentsPanel extends JPanel {
 
     // CONSTRUCTOR
     public PaymentsPanel(OrderManager OrderController) {
+        this(OrderController, new ReceiptManager(OrderController));
+    }
+
+    public PaymentsPanel(OrderManager OrderController, ReceiptManager ReceiptController) {
 
         if (OrderController == null) {
             throw new IllegalArgumentException(
@@ -56,8 +62,10 @@ public class PaymentsPanel extends JPanel {
         }
 
         this.OrderController = OrderController;
-        this.ReceiptController =
-            new ReceiptManager(OrderController);
+        if (ReceiptController == null || !ReceiptController.usesOrderManager(OrderController)) {
+            throw new IllegalArgumentException("Receipt manager must use the same order manager.");
+        }
+        this.ReceiptController = ReceiptController;
 
         // PANEL CONFIGURATION
         setLayout(new BorderLayout(15, 15));
@@ -183,7 +191,7 @@ public class PaymentsPanel extends JPanel {
             UIButton.Type.SECONDARY
         );
 
-        UIButton PaymentButton = new UIButton(
+        PaymentButton = new UIButton(
             "Record Payment",
             UIButton.Type.PRIMARY
         );
@@ -433,6 +441,19 @@ public class PaymentsPanel extends JPanel {
 
     // RECORD CUSTOMER PAYMENT
     private void recordPayment() {
+        // BLOCK RE-ENTRY WHILE CONFIRMATION OR RECEIPT DIALOGS ARE OPEN
+        if (PaymentInProgress || AmountField.getText().trim().isEmpty()) return;
+        PaymentInProgress = true;
+        PaymentButton.setEnabled(false);
+        try {
+            processPayment();
+        } finally {
+            PaymentInProgress = false;
+            PaymentButton.setEnabled(true);
+        }
+    }
+
+    private void processPayment() {
 
         int OrderId;
 
@@ -475,6 +496,8 @@ public class PaymentsPanel extends JPanel {
 
                 return;
             }
+
+            Payment.validateAmount(Amount);
 
             // VALIDATE REMAINING BALANCE
             double Balance =

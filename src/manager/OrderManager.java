@@ -6,6 +6,7 @@ import model.Customer;
 import model.LaundryService;
 import model.Payment;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -406,7 +407,7 @@ public class OrderManager {
     }
 
     // Record a new payment with automatic payment ID
-    public Payment recordPayment(
+    public synchronized Payment recordPayment(
             int orderId, double amount, String paymentMethod) {
 
         LaundryOrder order = findOrderById(orderId);
@@ -429,9 +430,10 @@ public class OrderManager {
                     "Unsupported payment method.");
         }
 
+        Payment.validateAmount(amount);
         double balance = getOutstandingBalance(orderId);
 
-        if (amount > balance + 0.001) {
+        if (amount > balance) {
             throw new IllegalArgumentException(
                     "Payment exceeds outstanding balance of ₱" + balance);
         }
@@ -452,7 +454,7 @@ public class OrderManager {
     }
 
     // Add an existing payment record
-    public void addPayment(Payment payment) {
+    public synchronized void addPayment(Payment payment) {
 
         if (payment == null) {
             throw new IllegalArgumentException(
@@ -479,8 +481,14 @@ public class OrderManager {
                     "Invalid payment amount.");
         }
 
+        Payment.validateAmount(payment.getAmount());
+        if (getSupportedPaymentMethods().stream().noneMatch(
+                method -> method.equalsIgnoreCase(payment.getPaymentMethod().trim()))) {
+            throw new IllegalArgumentException("Unsupported payment method.");
+        }
+
         if (payment.getAmount() > getOutstandingBalance(
-                payment.getOrderId()) + 0.001) {
+                payment.getOrderId())) {
             throw new IllegalArgumentException(
                     "Payment exceeds outstanding balance.");
         }
@@ -515,17 +523,17 @@ public class OrderManager {
     // Calculate total amount paid for an order
     public double getTotalPaid(int orderId) {
 
-        double totalPaid = 0;
+        BigDecimal totalPaid = BigDecimal.ZERO;
 
         for (Payment payment : payments) {
             if (payment.getOrderId() == orderId
                     && "Completed".equalsIgnoreCase(
                             payment.getPaymentStatus())) {
-                totalPaid += payment.getAmount();
+                totalPaid = totalPaid.add(BigDecimal.valueOf(payment.getAmount()));
             }
         }
 
-        return roundMoney(totalPaid);
+        return totalPaid.doubleValue();
     }
 
     // Calculate remaining balance
@@ -538,9 +546,9 @@ public class OrderManager {
                     "Order does not exist.");
         }
 
-        double balance = order.getTotalAmount() - getTotalPaid(orderId);
-
-        return roundMoney(Math.max(0, balance));
+        return BigDecimal.valueOf(order.getTotalAmount())
+                .subtract(BigDecimal.valueOf(getTotalPaid(orderId)))
+                .max(BigDecimal.ZERO).doubleValue();
     }
 
     // Get payment status for an order
@@ -554,13 +562,12 @@ public class OrderManager {
         }
 
         double paid = getTotalPaid(orderId);
-        double total = order.getTotalAmount();
 
         if (paid <= 0) {
             return UNPAID;
         }
 
-        if (paid + 0.001 < total) {
+        if (getOutstandingBalance(orderId) > 0) {
             return PARTIALLY_PAID;
         }
 
@@ -570,21 +577,16 @@ public class OrderManager {
     // Calculate actual collected revenue
     public double getTotalCollectedRevenue() {
 
-        double revenue = 0;
+        BigDecimal revenue = BigDecimal.ZERO;
 
         for (Payment payment : payments) {
             if ("Completed".equalsIgnoreCase(
                     payment.getPaymentStatus())) {
-                revenue += payment.getAmount();
+                revenue = revenue.add(BigDecimal.valueOf(payment.getAmount()));
             }
         }
 
-        return roundMoney(revenue);
-    }
-
-    // Round money to two decimal places
-    private double roundMoney(double amount) {
-        return Math.round(amount * 100.0) / 100.0;
+        return revenue.doubleValue();
     }
 
     // Clear order filters

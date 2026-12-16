@@ -5,6 +5,9 @@ import model.Payment;
 import model.RevenueSummaryRow;
 import model.SalesRevenueReport;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -56,18 +59,21 @@ public class SalesRevenueManager {
         int UnpaidOrders = 0;
         int PaymentTransactions = 0;
 
-        double TotalSales = 0.00;
-        double ActualRevenue = 0.00;
-        double OutstandingBalance = 0.00;
+        BigDecimal TotalSales = BigDecimal.ZERO;
+        BigDecimal ActualRevenue = BigDecimal.ZERO;
+        BigDecimal OutstandingBalance = BigDecimal.ZERO;
 
         // CALCULATE OVERALL REPORT TOTALS
         for (RevenueSummaryRow Row : SummaryRows) {
 
             TotalOrders += Row.getTotalOrders();
 
-            TotalSales += Row.getTotalSales();
-            ActualRevenue += Row.getActualRevenue();
-            OutstandingBalance += Row.getOutstandingBalance();
+            TotalSales = TotalSales.add(BigDecimal.valueOf(
+                Row.getTotalSales()));
+            ActualRevenue = ActualRevenue.add(BigDecimal.valueOf(
+                Row.getActualRevenue()));
+            OutstandingBalance = OutstandingBalance.add(BigDecimal.valueOf(
+                Row.getOutstandingBalance()));
 
             PaidOrders += Row.getPaidOrders();
             PartiallyPaidOrders += Row.getPartiallyPaidOrders();
@@ -113,9 +119,9 @@ public class SalesRevenueManager {
             int UnpaidOrders = 0;
             int PaymentTransactions = 0;
 
-            double TotalSales = 0.00;
-            double ActualRevenue = 0.00;
-            double OutstandingBalance = 0.00;
+            BigDecimal TotalSales = BigDecimal.ZERO;
+            BigDecimal ActualRevenue = BigDecimal.ZERO;
+            BigDecimal OutstandingBalance = BigDecimal.ZERO;
 
             // PROCESS ORDERS CREATED ON THE CURRENT DATE
             for (LaundryOrder Order : ReportOrders) {
@@ -128,10 +134,11 @@ public class SalesRevenueManager {
 
                 TotalOrders++;
 
-                TotalSales += Order.getTotalAmount();
+                TotalSales = TotalSales.add(BigDecimal.valueOf(
+                Order.getTotalAmount()));
 
-                OutstandingBalance +=
-                        OrderController.getOutstandingBalance(OrderId);
+                OutstandingBalance = OutstandingBalance.add(BigDecimal.valueOf(
+                OrderController.getOutstandingBalance(OrderId)));
 
                 String PaymentStatus =
                         OrderController.getPaymentStatus(OrderId);
@@ -168,7 +175,8 @@ public class SalesRevenueManager {
                     continue;
                 }
 
-                ActualRevenue += PaymentRecord.getAmount();
+                ActualRevenue = ActualRevenue.add(BigDecimal.valueOf(
+                PaymentRecord.getAmount()));
 
                 PaymentTransactions++;
             }
@@ -330,12 +338,13 @@ public class SalesRevenueManager {
             LocalDate StartDate,
             LocalDate EndDate) {
 
-        double TotalSales = 0.00;
+        BigDecimal TotalSales = BigDecimal.ZERO;
 
         for (LaundryOrder Order :
                 getOrdersByDateRange(StartDate, EndDate)) {
 
-            TotalSales += Order.getTotalAmount();
+            TotalSales = TotalSales.add(BigDecimal.valueOf(
+                Order.getTotalAmount()));
         }
 
         return roundMoney(TotalSales);
@@ -346,12 +355,13 @@ public class SalesRevenueManager {
             LocalDate StartDate,
             LocalDate EndDate) {
 
-        double ActualRevenue = 0.00;
+        BigDecimal ActualRevenue = BigDecimal.ZERO;
 
         for (Payment PaymentRecord :
                 getPaymentsByDateRange(StartDate, EndDate)) {
 
-            ActualRevenue += PaymentRecord.getAmount();
+            ActualRevenue = ActualRevenue.add(BigDecimal.valueOf(
+                PaymentRecord.getAmount()));
         }
 
         return roundMoney(ActualRevenue);
@@ -362,14 +372,14 @@ public class SalesRevenueManager {
             LocalDate StartDate,
             LocalDate EndDate) {
 
-        double OutstandingBalance = 0.00;
+        BigDecimal OutstandingBalance = BigDecimal.ZERO;
 
         for (LaundryOrder Order :
                 getOrdersByDateRange(StartDate, EndDate)) {
 
-            OutstandingBalance +=
-                    OrderController.getOutstandingBalance(
-                            Order.getOrderId());
+            OutstandingBalance = OutstandingBalance.add(BigDecimal.valueOf(
+                OrderController.getOutstandingBalance(
+                            Order.getOrderId())));
         }
 
         return roundMoney(OutstandingBalance);
@@ -439,8 +449,8 @@ public class SalesRevenueManager {
     }
 
     // ROUND FINANCIAL AMOUNT
-    private double roundMoney(double Amount) {
+    private double roundMoney(BigDecimal Amount) {
 
-        return Math.round(Amount * 100.00) / 100.00;
+        return Amount.setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 }

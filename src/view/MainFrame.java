@@ -10,6 +10,7 @@ import javax.swing.SwingUtilities;
 import manager.CustomerManager;
 import manager.ServiceManager;
 import manager.OrderManager;
+import manager.ReceiptManager;
 
 import view.components.UIDialog;
 import view.components.UITheme;
@@ -24,6 +25,7 @@ public class MainFrame extends JFrame {
     private final CustomerManager CustomerController;
     private final ServiceManager ServiceController;
     private final OrderManager OrderController;
+    private final ReceiptManager ReceiptController;
 
     // CONSTRUCTOR
     public MainFrame() {
@@ -46,6 +48,7 @@ public class MainFrame extends JFrame {
         CustomerController = new CustomerManager();
         ServiceController = new ServiceManager();
         OrderController = new OrderManager();
+        ReceiptController = new ReceiptManager(OrderController);
 
         // INITIALIZE SCREEN MANAGER
         ScreenController = new ScreenManager();
@@ -93,19 +96,19 @@ public class MainFrame extends JFrame {
         // ORDER MANAGEMENT
         ScreenController.registerScreen(
                 "Orders",
-                new OrderPanel(CustomerController, ServiceController, OrderController)
+                new OrderPanel(CustomerController, ServiceController, OrderController, ReceiptController)
         );
 
         // PAYMENT AND RECEIPT MANAGEMENT
         ScreenController.registerScreen(
                 "Payments",
-                new PaymentsPanel(OrderController)
+                new PaymentsPanel(OrderController, ReceiptController)
         );
 
         // TRANSACTION HISTORY
         ScreenController.registerScreen(
                 "History",
-                new HistoryPanel(OrderController)
+                new HistoryPanel(OrderController, ReceiptController)
         );
 
         // DAILY SUMMARY AND SALES REVENUE REPORTING

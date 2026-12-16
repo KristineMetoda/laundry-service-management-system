@@ -1,6 +1,7 @@
 package model;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 public class Payment {
 
@@ -26,6 +27,8 @@ public class Payment {
             );
         }
 
+        validateAmount(amount);
+
         if (paymentMethod == null ||
             paymentMethod.trim().isEmpty()) {
             throw new IllegalArgumentException(
@@ -39,6 +42,16 @@ public class Payment {
         this.paymentMethod = paymentMethod.trim();
         this.paymentStatus = "Pending";
         this.paymentDate = LocalDateTime.now();
+    }
+
+    // VALIDATE CURRENCY PRECISION WITHOUT SILENT ROUNDING
+    public static void validateAmount(double amount) {
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("Payment amount must be greater than zero.");
+        }
+        if (BigDecimal.valueOf(amount).stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Payment amount must have at most two decimal places.");
+        }
     }
 
     public int getPaymentId() {

@@ -35,6 +35,11 @@ public class ReceiptManager {
         this.Receipts = new ArrayList<>();
     }
 
+    // VERIFY SHARED ORDER MANAGER
+    public boolean usesOrderManager(OrderManager OrderController) {
+        return this.OrderController == OrderController;
+    }
+
     // GENERATE RECEIPT
     public Receipt generateReceipt(int OrderId) {
 

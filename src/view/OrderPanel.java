@@ -38,9 +38,16 @@ public class OrderPanel extends JPanel {
     private final ReceiptManager ReceiptController;
 
     public OrderPanel(CustomerManager Customers, ServiceManager Services, OrderManager Orders) {
+        this(Customers, Services, Orders, new ReceiptManager(Orders));
+    }
+
+    public OrderPanel(CustomerManager Customers, ServiceManager Services, OrderManager Orders, ReceiptManager ReceiptController) {
         this.Customers = Customers; this.Services = Services; this.Orders = Orders;
         HistoryController = new HistoryManager(Orders);
-        ReceiptController = new ReceiptManager(Orders);
+        if (ReceiptController == null || !ReceiptController.usesOrderManager(Orders)) {
+            throw new IllegalArgumentException("Receipt manager must use the same order manager.");
+        }
+        this.ReceiptController = ReceiptController;
         setLayout(new BorderLayout(12, 12));
         JPanel CreatePanel = new JPanel(new BorderLayout(12, 12));
         CreatePanel.setOpaque(false);
